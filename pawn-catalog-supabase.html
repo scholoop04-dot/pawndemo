@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<script>/* ux-early: ตั้งธีม/ขนาดก่อนวาดหน้า กันกะพริบ */
+(function(){var s={};try{s=JSON.parse(localStorage.getItem('ux')||'{}')}catch(e){}var r=document.documentElement;
+r.dataset.theme=s.theme==='light'||s.theme==='dark'?s.theme:(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+r.dataset.size=s.size||'m';if(s.lang==='en')r.lang='en'})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>หลุดจำนำ Select – แคตตาล็อก</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== สี/ธีม แก้ที่นี่ ===== */
+:root{--bg:#f3f5f8;--surface:#fff;--ink:#12263f;--mute:#5d6b7c;--line:#d8dee6;--sale:#c8102e;--gold:#f5b700;--on-ink:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1522;--surface:#13233a;--ink:#e8eef6;--mute:#9aaabd;--line:#26384f;--sale:#ff6b7f;--on-ink:#0b1522}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Anuphan,system-ui,sans-serif}
+h1{font-size:clamp(24px,4.5vw,36px);line-height:1.25;margin:0 0 6px}
+h2{font-size:21px;margin:28px 0 12px}
+.sub,.mut{color:var(--mute)}.sub{margin:0 0 4px}.mut{font-size:14px}
+button,.btn{font:inherit;font-size:15px;border-radius:99px;padding:7px 15px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.pri,.chip.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* หัวเว็บ */
+header{position:sticky;top:0;z-index:20;background:#12263f;color:#fff;padding-top:env(safe-area-inset-top,0px)}
+.bar{max-width:1200px;margin:auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:700;font-size:19px;color:#fff;text-decoration:none;margin-right:auto}.logo b{color:var(--gold)}
+#menuBtn{background:transparent;color:#fff;border-color:#ffffff66;font-size:18px;padding:3px 12px}
+#authArea{display:flex;gap:8px;align-items:center;font-size:14px}
+.bar input{width:min(100%,260px);padding:8px 12px;border-radius:8px;border:0;font:inherit;background:#fff;color:#12263f}
+/* ตัวกรอง + เมนูหมวด + แท็บ */
+.layout{max-width:1200px;margin:auto;display:flex;gap:20px;padding:20px 16px 20px;align-items:flex-start}
+main{flex:1;min-width:0}
+aside{width:230px;flex:none;position:sticky;top:84px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+summary{cursor:pointer;font-weight:500;padding:8px 0}.fl{display:block;padding:2px 0 2px 6px;font-size:15px}
+#drawer{position:fixed;z-index:30;top:0;left:0;bottom:0;width:80%;max-width:300px;background:var(--surface);overflow:auto;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px;transform:translateX(-105%);transition:transform .2s}
+#drawer.open{transform:none}
+.cat{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-radius:8px;background:transparent;padding:9px 12px}
+.cat:hover{background:var(--bg)}.cat.on{background:var(--ink);color:var(--on-ink)}
+#scrim{display:none;position:fixed;inset:0;background:#0007;z-index:25}
+.circles{display:flex;gap:14px;overflow-x:auto;padding:8px 0}
+.circ{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:84px;font-size:14px;border-radius:8px}
+.circ span{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px}.circ.on span{outline:3px solid var(--gold)}
+.fbtn{display:none}.hl{color:#fff;text-decoration:none;font-size:14px}
+footer{background:#3b4752;color:#dde3e8;padding:28px 16px;margin-top:30px}
+footer .in{max-width:1200px;margin:auto;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+footer a{color:var(--gold);text-decoration:none}footer a:hover{text-decoration:underline}footer p{margin:6px 0}
+footer .cp{max-width:1200px;margin:16px auto 0;padding-top:12px;border-top:1px solid #fff3;font-size:13px;opacity:.8}
+.fab{position:fixed;right:14px;bottom:70px;z-index:20;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.fab a,.fab button{border:0;border-radius:99px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;box-shadow:0 2px 8px #0004}
+.fab .line{background:#06c755;color:#fff}.fab .top{background:var(--surface);color:var(--ink);border:1px solid var(--line);display:none}
+.fab .top.show{display:block}
+.coL{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}@media(max-width:800px){.coL{grid-template-columns:1fr}}
+.sum{position:sticky;top:70px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
+.cthumb{width:64px;height:64px;object-fit:cover;border-radius:8px;display:grid;place-items:center;font-size:30px;flex:none}
+.opt{display:flex;gap:8px;align-items:center;padding:10px;border:2px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt.on{border-color:var(--gold);background:#f5b70018}.opt.dis{opacity:.5;cursor:not-allowed}.opt input{width:auto;margin:0}
+.coF input[type=text],.coF input:not([type]),.coF input[type=email]{width:100%;padding:8px;margin:4px 0 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.heart{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:var(--surface);cursor:pointer;font-size:17px;box-shadow:0 1px 5px #0004}
+.ord{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}.st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:var(--line)}.st.confirmed,.st.completed{background:#16653433}.st.cancelled{background:#c8102e22}
+.nl-form{display:flex;gap:6px;margin-top:8px}.nl-form input{flex:1;min-width:0;padding:8px;border:0;border-radius:6px;font:inherit}
+.nl-form button{border:0;border-radius:6px;padding:8px 14px;background:var(--gold);color:#12263f;font:inherit;font-weight:600;cursor:pointer}
+#nlMsg{font-size:13px;min-height:1.2em;margin:4px 0 0}
+.link{background:none!important;border:0!important;color:var(--mute);text-decoration:underline;padding:0!important;font-size:14px}
+.dh{background:#000;color:#fff;margin:-20px -20px 14px;padding:16px;text-align:center;border-radius:12px 12px 0 0}
+@media(max-width:899px){.layout{flex-wrap:wrap}aside{display:none;width:100%;position:static}aside.open{display:block}.fbtn{display:inline-block}}
+/* การ์ดสินค้า */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative}
+.card a.in{color:inherit;text-decoration:none;display:block}
+.thumb{width:100%;height:150px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:56px}
+.cb{padding:10px 14px 12px}.nm{font-weight:500;line-height:1.35;min-height:2.7em}
+.pr{font-size:20px;font-weight:700}.old{color:var(--mute);text-decoration:line-through;font-size:14px;margin-left:6px}.sale{color:var(--sale)}
+.tag{position:absolute;top:8px;left:8px;background:var(--sale);color:#fff;font-size:13px;padding:1px 9px;border-radius:99px}
+.cmp{display:flex;gap:6px;align-items:center;font-size:14px;padding-top:0}
+/* หน้าสินค้า */
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;align-items:start}@media(max-width:760px){.split{grid-template-columns:1fr}}
+.big{width:100%;height:320px;object-fit:contain;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:110px}
+.thumbs{display:flex;gap:8px;margin-top:8px;overflow-x:auto}.thumbs img{width:76px;height:60px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%}td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:15px}th{color:var(--mute);font-weight:500;width:32%}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}.warn{border-left:4px solid var(--gold)}
+input[type=range]{width:100%;accent-color:var(--sale)}select{font:inherit;padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+/* แถบเปรียบเทียบ + กล่องโต้ตอบ */
+#cbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--on-ink);padding:8px 10px 8px 18px;border-radius:99px;display:none;gap:10px;align-items:center;z-index:15;white-space:nowrap}
+#cbar a{background:var(--gold);color:#12263f;padding:4px 14px;border-radius:99px;text-decoration:none;font-weight:500}
+dialog{border:0;border-radius:12px;padding:20px;max-width:360px;width:90%;background:var(--surface);color:var(--ink)}
+dialog select{width:100%;padding:8px;margin:4px 0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+dialog input{width:100%;padding:8px;margin:4px 0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.msg{font-size:.9em;color:var(--sale);min-height:1.2em;margin-bottom:6px}
+/* แบนเนอร์หน้าแรก + แถบจุดเด่น */
+.hero{position:relative;overflow:hidden;border-radius:16px;margin-bottom:14px}
+.slides{display:flex;transition:transform .5s ease}
+.slide{flex:0 0 100%;min-height:220px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 60px;color:#fff;cursor:pointer;overflow:hidden}
+.slide .bd{display:inline-block;background:var(--gold);color:#12263f;font-weight:700;font-size:13px;padding:2px 12px;border-radius:99px}
+.slide h2{font-size:clamp(26px,5vw,44px);line-height:1.15;margin:8px 0 0}
+.slide .sb{font-size:clamp(18px,3vw,26px);font-weight:700;color:var(--gold)}.slide p{margin:6px 0 12px;opacity:.9}
+.go{display:inline-block;background:var(--gold);color:#12263f;font-weight:700;padding:7px 18px;border-radius:99px;transition:transform .15s}
+.slide:hover .go{transform:translateX(4px)}
+.slide .ic{font-size:clamp(60px,12vw,130px);transition:transform .4s}.slide:hover .ic{transform:scale(1.1)}
+.ar{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;padding:0;background:#000a;color:#fff;border:2px solid #fff6;font-size:22px;line-height:1}
+.ar.l{left:10px}.ar.r{right:10px}
+.dots{position:absolute;bottom:10px;left:0;right:0;display:flex;gap:8px;justify-content:center}
+.dots i{width:10px;height:10px;border-radius:50%;background:#fff6;cursor:pointer}.dots i.on{background:var(--gold)}
+.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:6px}
+.perks>div{display:flex;gap:10px;align-items:center;font-size:14px}.perks>div>span{font-size:28px}
+.circles{scroll-margin-top:90px}
+@media(max-width:600px){.slide{padding:20px 46px}.slide .ic{display:none}}
+@media(prefers-reduced-motion:reduce){.slides{transition:none}}
+/* เมนูบน + Dropdown + ค้นหา */
+#navlinks{display:flex;gap:2px;flex:1;align-items:center}
+.nl{position:relative;background:transparent;color:#fff;border:0;border-radius:6px;padding:8px 12px;transition:color .15s}
+.nl::after{content:'';position:absolute;left:12px;right:12px;bottom:2px;height:3px;border-radius:2px;background:var(--gold);transform:scaleX(0);transition:transform .2s}
+.nl:hover,.nl.on{color:var(--gold)}.nl:hover::after,.nl.on::after{transform:scaleX(1)}
+.dd{position:relative}
+.ddm{position:absolute;top:100%;left:0;min-width:230px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0004;padding:6px;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .18s,transform .18s,visibility .18s;z-index:40}
+.dd:hover .ddm,.dd.open .ddm,.dd:focus-within .ddm{opacity:1;visibility:visible;transform:none}
+.ddm button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--ink);padding:8px 10px}
+.ddm button:hover{background:var(--bg)}.ddm span{color:var(--mute)}
+.sbox{position:relative;width:min(100%,300px)}.sbox input{width:100%;padding-right:40px}
+#qBtn{position:absolute;right:2px;top:2px;bottom:2px;border:0;background:transparent;padding:0 12px;border-radius:6px}
+#sug{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0004;z-index:40;overflow:hidden}
+#sug a{display:flex;gap:10px;align-items:center;padding:8px 12px;color:inherit;text-decoration:none;font-size:14px}#sug a:hover{background:var(--bg)}
+#sug .sth{width:40px;height:40px;border-radius:8px;background:var(--bg);display:grid;place-items:center;overflow:hidden;flex:none;font-size:22px}#sug img{width:100%;height:100%;object-fit:cover}
+#sug a.all{justify-content:center;color:var(--gold);font-weight:500;background:#12263f}
+@media(max-width:899px){#navlinks,.hide-m{display:none}.sbox{flex:1}}
+/* แถบบน: แถวเดียวตั้งแต่ 600px ขึ้นไป (มือถือ <600px ช่องค้นหาลงแถวสองเต็มความกว้าง) */
+.logo,.nl,#authArea,.hl{white-space:nowrap}
+.sbox{flex:0 1 300px;width:auto;min-width:120px}
+.em{display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+@media(min-width:600px){.bar{flex-wrap:nowrap}}
+@media(max-width:1199px){.hide-m{display:none}}
+@media(max-width:1099px){.hide-m2,.emt{display:none}.nl{padding:8px 8px}.nl::after{left:8px;right:8px}.logo{font-size:17px}}
+@media(max-width:599px){.sbox{order:5;flex:1 0 100%}}
+/* สินค้าแนะนำ / มาใหม่ / แบนเนอร์ข้าง / เอฟเฟกต์การ์ด */
+.card{transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-4px);box-shadow:0 8px 20px #0003}
+.card img.thumb{transition:transform .35s}.card:hover img.thumb{transform:scale(1.06)}
+.tag.new{left:auto;right:8px;background:#16a34a}
+.viewb{display:block;text-align:center;margin-top:8px;padding:6px;border:1px solid var(--ink);border-radius:99px;font-size:14px;transition:background .15s,color .15s}
+.card:hover .viewb{background:var(--ink);color:var(--on-ink)}
+.hh{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 10px}.hh a{font-size:14px;color:var(--mute);text-decoration:none}
+.feat{display:grid;grid-template-columns:1fr 250px;gap:14px;align-items:start}
+.promos{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.promo{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#fff;border-radius:12px;padding:16px;cursor:pointer;overflow:hidden;transition:transform .2s}
+.promo:hover{transform:translateY(-3px)}.promo b{font-size:20px}.promo .sb{font-size:16px;font-weight:700;color:var(--gold);margin:2px 0 8px}.promo .ic{font-size:56px}
+@media(max-width:899px){.feat{grid-template-columns:1fr}.promos{flex-direction:row;margin-top:0}.promo{flex:1}}
+@media(max-width:599px){.promos{flex-direction:column}}
+.stp{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#12263f;font-size:14px;font-weight:700;margin-right:6px}
+.prog{display:flex;gap:4px;margin:10px 0 4px;flex-basis:100%}.prog span{flex:1;text-align:center;font-size:12px;color:var(--mute);border-top:4px solid var(--line);padding-top:4px}.prog .done{border-color:#16a34a;color:var(--ink)}.prog .cur{border-color:var(--gold);color:var(--ink);font-weight:700}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#12263f;color:#fff;padding:12px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:90vw;box-shadow:0 6px 20px #0006}#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:800px){.sum{top:auto;bottom:0;z-index:5;max-height:45vh;overflow:auto;box-shadow:0 -4px 14px #0003}}
+
+/* ===== ux: ธีม / ภาษา / ขนาดหน้าจอ ===== */
+:root{color-scheme:light;--ux-bg:#fff;--ux-fg:#12263f;--ux-line:#cbd5e1}
+:root[data-theme=dark]{color-scheme:dark;--ux-bg:#13233a;--ux-fg:#e8eef6;--ux-line:#334155}
+html[data-size=s]{zoom:.9}html[data-size=l]{zoom:1.15}
+.ux{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;font:14px/1.4 system-ui,sans-serif}
+.ux-b{width:42px;height:42px;padding:0;border-radius:50%;border:1px solid var(--ux-line);background:var(--ux-bg);color:var(--ux-fg);font-size:20px;cursor:pointer;box-shadow:0 2px 8px #0004}
+.ux-p{position:absolute;left:0;bottom:52px;width:270px;max-width:calc(100vw - 24px);background:var(--ux-bg);color:var(--ux-fg);border:1px solid var(--ux-line);border-radius:12px;padding:12px;box-shadow:0 8px 24px #0005}
+.ux-p[hidden]{display:none}.ux-l{font-weight:600;margin:0 0 4px}.ux-r{margin-bottom:10px}.ux-r:last-child{margin:0}
+.ux-o{display:flex;gap:4px}
+.ux-o button{flex:1;padding:6px 4px;border:1px solid var(--ux-line);background:transparent;color:var(--ux-fg);border-radius:8px;cursor:pointer;font:inherit}
+.ux-o button[aria-pressed=true]{background:var(--ux-fg);color:var(--ux-bg);border-color:var(--ux-fg)}
+.ux button:focus-visible{outline:3px solid #f5b700;outline-offset:2px}
+
+:root[data-theme=light]{--bg:#f3f5f8;--surface:#fff;--ink:#12263f;--mute:#5d6b7c;--line:#d8dee6;--sale:#c8102e;--on-ink:#fff}
+:root[data-theme=dark]{--bg:#0b1522;--surface:#13233a;--ink:#e8eef6;--mute:#9aaabd;--line:#26384f;--sale:#ff6b7f;--on-ink:#0b1522}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <button id="menuBtn" aria-label="เมนูหมวดสินค้า">☰</button>
+    <a class="logo" href="#shop" data-act="nav" data-to="home"><span id="logoName"></span> <b id="logoAcc"></b></a>
+    <nav id="navlinks"></nav>
+    <div class="sbox"><input id="q" aria-label="ค้นหาสินค้า" placeholder="ค้นหาสินค้า เช่น iPhone, กล้อง..." autocomplete="off">
+      <button id="qBtn" aria-label="ค้นหา">🔍</button><div id="sug"></div></div>
+    <a class="hl" href="#compare">⚖️ <span class="hide-m">เปรียบเทียบ</span> <span id="cmpN"></span></a>
+    <a class="hl" href="#cart">🛒 <span class="hide-m">ตะกร้า</span> <span id="cartN"></span></a>
+    <div id="authArea"></div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside id="side"></aside>
+  <main id="app"></main>
+</div>
+<footer id="foot"></footer>
+<div id="drawer"></div>
+<div id="scrim"></div>
+<div id="cbar"></div>
+
+<dialog id="authDlg">
+  <div class="dh"><b id="dName"></b><div style="font-size:13px" id="dTag"></div></div>
+  <h3 id="authTitle">เข้าสู่ระบบ</h3><div class="mut" id="authNote"></div>
+  <input id="email" type="email" placeholder="อีเมล">
+  <input id="password" type="password" placeholder="รหัสผ่าน (อย่างน้อย 6 ตัว)">
+  <input id="fullName" placeholder="ชื่อ-นามสกุล" style="display:none">
+  <input id="phone" placeholder="เบอร์โทร" style="display:none">
+  <div class="msg" id="authMsg"></div>
+  <button class="pri" id="authSubmit">เข้าสู่ระบบ</button>
+  <button class="link" id="forgotBtn" style="margin:0 0 8px">ลืมรหัสผ่าน?</button>
+  <button id="authToggle">ยังไม่มีบัญชี? สมัครสมาชิก</button>
+  <button onclick="authDlg.close()">ปิด</button>
+</dialog>
+
+<dialog id="pwDlg">
+  <h3>ตั้งรหัสผ่านใหม่</h3>
+  <input id="newPw" type="password" placeholder="รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)">
+  <div class="msg" id="pwMsg"></div>
+  <button class="pri" id="pwSave">บันทึกรหัสผ่าน</button>
+  <button onclick="pwDlg.close()">ปิด</button>
+</dialog>
+
+<div class="fab"><a class="line" id="lineBtn" target="_blank" rel="noopener" style="display:none">💬 LINE</a><button class="top" id="topBtn" aria-label="กลับขึ้นบน">↑ บน</button></div>
+
+<dialog id="payDlg">
+  <h3 id="payTitle">แนบหลักฐาน</h3>
+  <select id="payKind" aria-label="ประเภทหลักฐาน"></select>
+  <input id="payAmount" type="number" min="1" step="any" placeholder="จำนวนเงินที่โอน (บาท)">
+  <input id="payFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="ไฟล์หลักฐาน">
+  <input id="payNote" placeholder="หมายเหตุ (ถ้ามี)">
+  <div class="mut">ไฟล์ jpg / png / webp / pdf ไม่เกิน 5 MB เห็นได้เฉพาะคุณและผู้ดูแลร้าน ควรส่งเฉพาะเอกสารที่ร้านขอ</div>
+  <div class="msg" id="payMsg"></div>
+  <button class="pri" id="paySubmit">อัปโหลด</button>
+  <button onclick="payDlg.close()">ปิด</button>
+</dialog>
+
+<dialog id="reviewDlg">
+  <h3>รีวิวร้าน</h3>
+  <select id="rvStar" aria-label="คะแนน"><option value="5">★★★★★ ดีมาก</option><option value="4">★★★★ ดี</option><option value="3">★★★ พอใช้</option><option value="2">★★ ควรปรับปรุง</option><option value="1">★ แย่</option></select>
+  <textarea id="rvText" maxlength="500" rows="4" placeholder="เล่าประสบการณ์ซื้อสินค้ากับร้าน" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit"></textarea>
+  <div class="mut">รีวิวจะแสดงพร้อมชื่อของคุณหลังร้านตรวจสอบแล้ว</div>
+  <div class="msg" id="rvMsg"></div>
+  <button class="pri" id="rvSubmit">ส่งรีวิว</button>
+  <button onclick="reviewDlg.close()">ปิด</button>
+</dialog>
+
+<dialog id="orderDlg">
+  <h3 id="orderTitle"></h3>
+  <div id="orderBody" class="mut"></div>
+  <div class="msg" id="orderMsg"></div>
+  <button class="pri" id="orderSubmit">ยืนยันคำขอ</button>
+  <button onclick="orderDlg.close()">ปิด</button>
+</dialog>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+
+// =====================================================
+//  ตั้งค่าทั้งหมด (แก้ข้อมูลที่นี่ที่เดียว)
+// =====================================================
+const CONFIG = {
+  // 1) เชื่อมต่อ Supabase (Project Settings → API)
+  supabaseUrl: 'https://wafenhjkbmypoyjkhvec.supabase.co',
+  supabaseKey: 'sb_publishable_ctB2HR6jyT1ADuOLkjKz-A_caOuABoi',
+  // 2) ข้อมูลร้าน (แสดงที่หัวเว็บ ท้ายเว็บ และหน้าล็อกอิน)
+  shop: { name: 'หลุดจำนำ', accent: 'Select', tagline: 'รีวิวชัด คัดของดี สั่งง่าย ส่งไว ได้ของชัวร์',
+          about: 'ร้านขายของมือสองและรถ ตรวจสภาพก่อนขาย แจ้งตำหนิชัดเจน',
+          phone: '0XX-XXX-XXXX', line: '@yourline', address: 'ที่อยู่ร้าน', email: '',
+          bank_name: '', bank_account: '', bank_holder: '', promptpay: '', shipping_fee: '' },   // บัญชีรับโอน (ตั้งที่หน้า ตั้งค่า ในหลังบ้านได้)
+  // 3) การผ่อน (ตัวเลขสมมติ)
+  loan: { rate: 0.07, months: 36, monthsOptions: [12, 24, 36, 48, 60], downMin: 0.1, downMax: 0.5 },
+  // 4) หมวดสินค้า: ชื่อหมวด (ต้องตรงกับในหลังบ้าน) → ไอคอน + สี
+  categories: {
+    'โน๊ตบุ๊ค': { icon: '💻', color: '#2c5282' }, 'มือถือ': { icon: '📱', color: '#6b46c1' },
+    'กล้อง': { icon: '📷', color: '#2f855a' }, 'เครื่องมือช่าง': { icon: '🔧', color: '#c05621' },
+    'นาฬิกา/ทีวี': { icon: '⌚', color: '#718096' }, 'รถ': { icon: '🚗', color: '#9b2c2c' },
+  },
+  // 5) ตัวกรองช่วงราคา [ต่ำสุด, สูงสุด, ข้อความ]
+  priceRanges: [[0, 10000, 'ไม่เกิน 10,000 บาท'], [10000, 50000, '10,000 - 49,999 บาท'], [50000, 1e12, '50,000 บาทขึ้นไป']],
+  // 6) อื่นๆ
+  maxCompare: 3,
+  // หน้าแรก: สินค้าแนะนำ / มาใหม่ (สินค้าแนะนำเลือกที่หลังบ้าน ถ้ายังไม่เลือกจะใช้ตัวที่ลดมากสุด)
+  featuredMax: 4, newMax: 4, newDays: 14,                      // จำนวนที่แสดง / กี่วันถือว่า "มาใหม่"
+  promos: [                                                    // แบนเนอร์ด้านข้าง ({off} = % ลดสูงสุดจากสินค้าจริง)
+    { title: 'โปรโมชั่นพิเศษ', sub: 'ลดสูงสุด {off}%', button: 'ช้อปเลย', to: 'sale', icon: '🎁', bg: 'linear-gradient(135deg,#052e16,#166534)' },
+    { title: 'รถหลุดจำนำ', sub: 'สภาพดี ราคาคุ้ม', button: 'ดูรถทั้งหมด', to: 'รถ', icon: '🚗', bg: 'linear-gradient(135deg,#1e293b,#475569)' },
+  ],
+  // เมนูบน: [ข้อความ, ปลายทาง] — ปลายทางที่ใช้ได้: home | products (เมนูย่อย) | cats (เมนูหมวด) | sale | contact
+  nav: [['หน้าหลัก', 'home'], ['สินค้า', 'products'], ['หมวดหมู่', 'cats'], ['โปรโมชั่น', 'sale'], ['ข้อมูลร้าน', 'info'], ['ติดต่อเรา', 'contact']],
+  // หน้าข้อมูล (แก้ข้อความที่นี่ — ตัวอย่างทั้งหมด ต้องแก้ให้ตรงกับร้านจริงก่อนเปิดใช้)
+  pages: {
+    'page-faq': { icon: '❓', title: 'คำถามที่พบบ่อย', faq: [
+      ['สั่งซื้อ/จองอย่างไร?', 'สมัครสมาชิกและเข้าสู่ระบบ แล้วกดปุ่ม จอง / ซื้อ / ขอผ่อน ที่หน้าสินค้า ทางร้านจะติดต่อกลับเพื่อยืนยัน การส่งคำขอยังไม่ใช่การซื้อขายที่สมบูรณ์ จนกว่าร้านจะยืนยัน'],
+      ['ใครสั่งก่อนได้ก่อนหรือไม่?', 'ร้านพิจารณาตามลำดับคำขอ ใครส่งคำขอก่อนจะได้รับการติดต่อก่อน'],
+      ['เกรดสภาพ A / B หมายถึงอะไร?', 'เกรด A คือสภาพดีมาก แทบไม่พบตำหนิ เกรด B คือมีรอยใช้งานหรือตำหนิเล็กน้อย ซึ่งแจ้งไว้ในหน้าสินค้าทุกชิ้น'],
+      ['มีประกันหรือไม่?', 'ระยะประกันแตกต่างตามสินค้า ดูที่หน้ารายละเอียดสินค้าแต่ละรายการ สินค้าที่ระบุว่า "ขายตามสภาพ" ไม่มีประกัน'],
+      ['ผ่อนชำระได้หรือไม่?', 'สินค้าที่มีเงินดาวน์ระบุไว้สามารถขอผ่อนได้ ตัวคำนวณค่างวดในหน้าสินค้าเป็นเพียงการประมาณ เงื่อนไขจริงขึ้นกับการพิจารณาของร้าน'],
+      ['จัดส่งอย่างไร?', 'สอบถามค่าจัดส่งและวิธีรับสินค้าได้ที่ช่องทางติดต่อของร้าน (ข้อความนี้เป็นตัวอย่าง กรุณาแก้ให้ตรงกับบริการจริง)'],
+    ] },
+    'page-about': { icon: '🏪', title: 'เกี่ยวกับเรา', body: [
+      '{about}',
+      'สินค้าทุกชิ้นผ่านการตรวจสภาพก่อนขาย และแจ้งตำหนิตามจริงในหน้าสินค้า เพื่อให้คุณตัดสินใจได้อย่างมั่นใจ',
+      'หากต้องการดูสินค้าจริงหรือสอบถามเพิ่มเติม ติดต่อได้ที่ส่วนท้ายของเว็บไซต์'] },
+    'page-privacy': { icon: '🔒', title: 'นโยบายความเป็นส่วนตัว', body: [
+      'ปรับปรุงล่าสุด: ธันวาคม 2569 (ตัวอย่าง ควรให้ผู้เชี่ยวชาญด้านกฎหมายตรวจสอบก่อนใช้งานจริง)',
+      '**ข้อมูลที่เก็บ** เมื่อสมัครสมาชิก เราเก็บอีเมล ชื่อ-นามสกุล และเบอร์โทร และเก็บประวัติคำขอจอง/ซื้อ/ผ่อนของคุณ เมื่อสั่งซื้อ เราเก็บที่อยู่จัดส่งและข้อมูลใบกำกับภาษีที่คุณกรอก',
+      '**หลักฐานการชำระเงินและเอกสาร** หากคุณแนบสลิปหรือเอกสารประกอบการผ่อน (เช่น สำเนาบัตรประชาชน) ไฟล์จะเก็บในที่เก็บส่วนตัว เห็นได้เฉพาะคุณและผู้ดูแลร้าน ใช้เพื่อตรวจสอบการชำระเงินและพิจารณาคำขอเท่านั้น',
+      '**วัตถุประสงค์** ใช้เพื่อยืนยันตัวตน ติดต่อกลับเกี่ยวกับคำขอ และดำเนินการซื้อขาย เราไม่ขายข้อมูลของคุณให้บุคคลอื่น',
+      '**การจัดเก็บ** ข้อมูลเก็บไว้บนระบบฐานข้อมูลของผู้ให้บริการคลาวด์ (Supabase) โดยจำกัดสิทธิ์ให้เห็นเฉพาะเจ้าของข้อมูลและผู้ดูแลร้าน',
+      '**สิทธิ์ของคุณ** คุณขอดู แก้ไข หรือลบข้อมูลส่วนบุคคลได้ โดยติดต่อร้านตามช่องทางท้ายเว็บไซต์',
+      '**ระยะเวลาเก็บข้อมูล** เก็บตราบเท่าที่บัญชียังใช้งานอยู่ หรือเท่าที่จำเป็นตามกฎหมาย'] },
+  },
+  // 8) แบนเนอร์หน้าแรก (เลื่อนอัตโนมัติ) — to: 'all' | 'sale' | ชื่อหมวด | ลิงก์ที่ขึ้นต้นด้วย #  / bg: สีพื้นหลัง
+  bannerSeconds: 5,
+  banners: [
+    { badge: '🔥 สินค้าคัดพิเศษ', title: 'หลุดจำนำ Select', sub: 'สินค้าคุณภาพ ราคาสุดคุ้ม', text: 'โทรศัพท์ • กล้อง • โน๊ตบุ๊ค • รถยนต์ และอื่นๆ อีกมากมาย',
+      button: 'ดูสินค้าทั้งหมด', to: 'all', icon: '🛍️', bg: 'linear-gradient(135deg,#0b1f3a,#1e3a8a)' },
+    { badge: '🏷️ โปรโมชั่น', title: 'ลดราคาพิเศษ', sub: 'สภาพดี ราคาลดแรง', text: 'รวมสินค้าที่ลดราคาไว้ในที่เดียว',
+      button: 'ดูสินค้าลดราคา', to: 'sale', icon: '💥', bg: 'linear-gradient(135deg,#7f1d1d,#c8102e)' },
+    { badge: '🚗 รถหลุดจำนำ', title: 'รถสภาพดี', sub: 'ราคาคุ้ม ตรวจสภาพก่อนส่งมอบ', text: 'มอเตอร์ไซค์ รถเก๋ง กระบะ พร้อมเล่มโอน',
+      button: 'ดูรถทั้งหมด', to: 'รถ', icon: '🚗', bg: 'linear-gradient(135deg,#052e2b,#0f766e)' },
+  ],
+  // 9) แถบจุดเด่นของร้าน (ใต้แบนเนอร์): [ไอคอน, หัวข้อ, คำอธิบาย]
+  perks: [['✅', 'สินค้าตรวจสอบแล้ว', 'มั่นใจก่อนซื้อ'], ['🏷️', 'ราคาสุดคุ้ม', 'คุ้มค่าทุกการใช้งาน'], ['🤝', 'บริการเป็นกันเอง', 'ดูแลตั้งแต่ต้นจนจบ'],
+          ['🚚', 'จัดส่งทั่วไทย', 'รวดเร็ว ปลอดภัย'], ['🎧', 'ติดต่อได้หลายช่องทาง', 'พร้อมให้บริการ']],
+  // 7) ตรวจอีเมลตอนสมัคร: โดเมนอีเมลชั่วคราวที่ไม่รับ / โดเมนที่พิมพ์ผิดบ่อย → ที่ถูกต้อง
+  blockedEmailDomains: ['mailinator.com', 'yopmail.com', 'guerrillamail.com', '10minutemail.com', 'tempmail.com', 'trashmail.com'],
+  emailTypos: { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmail.co': 'gmail.com',
+                'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'outlok.com': 'outlook.com', 'yaho.com': 'yahoo.com' },
+  orderTypes: { reserve: 'จองสินค้า', purchase: 'ซื้อสินค้า', installment: 'ขอผ่อน' },
+};
+const L = CONFIG.loan; let INTEREST = L.rate, MONTHS = L.months;
+const SUPABASE_URL = CONFIG.supabaseUrl, SUPABASE_ANON_KEY = CONFIG.supabaseKey;
+const ICO = Object.fromEntries(Object.entries(CONFIG.categories).map(([k, v]) => [k, v.icon]));
+const CLR = Object.fromEntries(Object.entries(CONFIG.categories).map(([k, v]) => [k, v.color]));
+const TYPE_LABEL = CONFIG.orderTypes;
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const baht = n => n == null ? '-' : Number(n).toLocaleString((document.documentElement.lang==='en'?'en-GB':'th-TH')) + ' บาท';
+const icon = c => ICO[c] || '📦';
+const disc = p => p.original_price > p.price ? Math.round((1 - p.price / p.original_price) * 100) : 0;
+const hasDefect = p => p.defects && p.defects !== 'ไม่พบ';
+const isNew = p => Date.now() - new Date(p.created_at) < CONFIG.newDays * 864e5;
+const monthly = (principal, m) => { const r = INTEREST / 12; return principal * r / (1 - Math.pow(1 + r, -m)); };
+
+let user = null, products = [], images = {}, STATUS = 'กำลังโหลด...', WISH = new Set(), FLASH = '';
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ใช้ต่อได้ แค่ไม่จำค่า */ } };
+let CART = lsGet('cart', []), INSTC = lsGet('instc', {});   // INSTC = สินค้าในตะกร้าที่เลือกผ่อน
+const due = p => INSTC[p.code] && p.down_payment ? +p.down_payment : +p.price;   // ยอดที่ชำระตอนสั่ง (ผ่อน = เงินดาวน์)
+let CAT = 'all', Q = '', CMP = [], INST = {}, signupMode = false, current = null, pending = null;
+let F = { grades: new Set(), price: null, loan: false, sale: false }; // ตัวกรอง
+
+// ---------- ข้อมูล ----------
+async function loadProducts() {
+  const { data, error } = await sb.from('products').select('*').order('code');
+  if (error) { STATUS = 'โหลดข้อมูลไม่สำเร็จ: ' + error.message; route(true); return; }
+  products = data;
+  const imgs = await sb.from('product_images').select('*').order('sort_order');
+  images = {};
+  (imgs.data || []).forEach(i => (images[i.product_code] ||= []).push(i));
+  STATUS = '';
+  route(true);
+}
+const cats = () => [...new Set(products.map(p => p.category))];
+const list = () => products.filter(p => {
+  const pr = CONFIG.priceRanges[F.price];
+  return (CAT === 'all' || (CAT === 'sale' ? disc(p) : p.category === CAT)) &&
+    (!Q || (p.name + p.category + (p.spec || '')).toLowerCase().includes(Q.toLowerCase())) &&
+    (!F.grades.size || F.grades.has(p.grade)) && (!pr || (p.price >= pr[0] && p.price < pr[1])) &&
+    (!F.loan || p.down_payment) && (!F.sale || disc(p));
+});
+
+// ---------- ส่วนประกอบหน้า ----------
+const visual = (p, cls) => images[p.code]?.[0]
+  ? `<img class="${cls}" src="${esc(images[p.code][0].url)}" alt="${esc(p.name)}" loading="lazy">`
+  : `<div class="${cls}" style="background:${CLR[p.category] || '#718096'}33">${icon(p.category)}</div>`;
+
+function card(p) {
+  const d = disc(p), r = STATS.ratings?.[p.code], sold = STATS.show_sales ? STATS.sold?.[p.category] : 0, inCart = CART.includes(p.code);
+  return `<div class="card"><a class="in" href="#item-${encodeURIComponent(p.code)}">${visual(p, 'thumb')}
+    <div class="cb"><div class="nm">${esc(p.name)}</div>
+    <div><span class="pr${d ? ' sale' : ''}">${baht(p.price)}</span>${d ? `<span class="old">${baht(p.original_price)}</span>` : ''}</div>
+    <div class="mut">สภาพ ${esc(p.grade || '-')} · ${hasDefect(p) ? 'แจ้งตำหนิไว้' : 'ไม่พบตำหนิ'}</div></div></a>
+    <div class="cb" style="padding-top:0"><div class="mut">${r ? `⭐ ${r.avg} (${r.n} รีวิว)` : ''}${sold ? `${r ? ' · ' : ''}ขายแล้ว ${sold} ชิ้นในหมวด${esc(p.category)}` : ''}</div>
+    <button class="pri" data-act="addcart" data-code="${esc(p.code)}" style="width:100%;margin-top:8px" ${inCart ? 'disabled' : ''}>${inCart ? 'อยู่ในตะกร้าแล้ว' : 'เพิ่มลงตะกร้า'}</button>
+    <label class="mut" style="display:block;margin-top:6px"><input type="checkbox" data-cmp="${esc(p.code)}" ${CMP.includes(p.code) ? 'checked' : ''}> เปรียบเทียบ</label></div>
+    <button class="heart" data-act="wish" data-code="${esc(p.code)}" aria-label="รายการโปรด" aria-pressed="${WISH.has(p.code)}">${WISH.has(p.code) ? '❤️' : '🤍'}</button>
+    ${d ? `<span class="tag">ลด ${d}%</span>` : ''}${isNew(p) ? '<span class="tag new">มาใหม่</span>' : ''}</div>`;
+}
+function promos() {
+  const off = Math.max(0, ...products.map(disc));
+  return CONFIG.promos.filter(b => !b.sub.includes('{off}') || off).map(b => `<div class="promo" role="link" tabindex="0" data-act="banner" data-to="${esc(b.to)}" style="background:${b.bg}">
+    <div><b>${esc(b.title)}</b><div class="sb">${esc(b.sub.replace('{off}', off))}</div><span class="go">${esc(b.button)} →</span></div><div class="ic">${b.icon}</div></div>`).join('');
+}
+function highlights() {
+  if (!products.length) return '';
+  const chosen = products.filter(p => p.is_featured);
+  const pick = (chosen.length ? chosen : [...products].sort((a, b) => disc(b) - disc(a))).slice(0, CONFIG.featuredMax);
+  const fresh = products.filter(isNew).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, CONFIG.newMax);
+  return `<div class="feat"><div><h2 class="hh">⭐ สินค้าแนะนำ <a href="#shop" data-act="cat" data-cat="all">ดูทั้งหมด →</a></h2><div class="grid">${pick.map(card).join('')}</div></div>
+    <div class="promos">${promos()}</div></div>
+    ${fresh.length ? `<h2 class="hh">🆕 สินค้ามาใหม่</h2><div class="grid">${fresh.map(card).join('')}</div>` : ''}${reviewsBox()}`;
+}
+function hero() {
+  const B = CONFIG.banners; if (!B.length) return '';
+  return `<div class="hero" id="hero"><div class="slides" id="slides">${B.map(b => `<div class="slide" role="link" tabindex="0" data-act="banner" data-to="${esc(b.to)}" style="background:${b.bg}">
+    <div><span class="bd">${esc(b.badge)}</span><h2>${esc(b.title)}</h2><div class="sb">${esc(b.sub)}</div><p>${esc(b.text)}</p><span class="go">${esc(b.button)} →</span></div>
+    <div class="ic">${b.icon}</div></div>`).join('')}</div>
+    <button class="ar l" data-act="slide" data-d="-1" aria-label="ก่อนหน้า">‹</button><button class="ar r" data-act="slide" data-d="1" aria-label="ถัดไป">›</button>
+    <div class="dots">${B.map((_, i) => `<i data-act="dot" data-i="${i}"></i>`).join('')}</div></div>
+    <div class="perks">${CONFIG.perks.map(([i, t, s]) => `<div><span>${i}</span><div><b>${esc(t)}</b><br><span class="mut">${esc(s)}</span></div></div>`).join('')}</div>`;
+}
+function viewShop() {
+  const l = list(), sale = l.filter(disc), home = !Q && CAT === 'all';
+  const chips = cats().map(k => `<button class="circ${k === CAT ? ' on' : ''}" data-act="cat" data-cat="${esc(k)}"><span style="background:${CLR[k] || '#718096'}33">${icon(k)}</span>${esc(k)}</button>`).join('');
+  return `${home ? hero() + highlights() : ''}<h1>${CAT === 'all' ? 'ของมือสองและรถ ดูครบในลิงก์เดียว' : CAT === 'sale' ? 'สินค้าลดราคา' : esc(CAT)}</h1>
+    <p class="sub">ทุกชิ้นมีรูป สภาพ ตำหนิที่แจ้งไว้ และประกัน ดูเองได้ก่อนทักถาม</p>
+    <div class="circles">${chips}</div><button class="fbtn" data-act="filt">⚙️ ตัวกรอง</button>
+    ${home && sale.length ? `<h2>🏷️ ลดราคา</h2><div class="grid">${sale.map(card).join('')}</div><h2>สินค้าทั้งหมด</h2>` : ''}
+    ${l.length ? `<div class="grid">${l.map(card).join('')}</div>`
+               : `<div class="box">${STATUS || 'ไม่พบสินค้าที่ค้นหา ลองคำอื่น'}</div>`}`;
+}
+
+function viewItem(code) {
+  const p = products.find(x => x.code === code);
+  if (!p) return `<p><a href="#shop">← กลับไปดูสินค้า</a></p><div class="box">${STATUS || 'ไม่พบสินค้านี้ (อาจถูกจองหรือขายแล้ว)'}</div>`;
+  const d = disc(p), imgs = images[code] || [];
+  const rows = [['เกรดสภาพ', p.grade], ['สเปก', (p.spec || '').split(' / ').map(esc).join('<br>')],
+    ['ปีรถ', p.car_year], ['เลขไมล์', p.mileage_km && Number(p.mileage_km).toLocaleString() + ' กม.'], ['ประกัน', p.warranty]]
+    .filter(r => r[1]).map(r => `<tr><th>${r[0]}</th><td>${r[0] === 'สเปก' ? r[1] : esc(r[1])}</td></tr>`).join('');
+  const min = Math.round(p.price * L.downMin / 1000) * 1000, max = Math.round(p.price * L.downMax / 1000) * 1000;
+  const down = Math.min(Math.max(p.down_payment || 0, min), max);
+  const first = imgs[0];
+  return `<p><a href="#shop">← กลับไปดูสินค้า</a></p><div class="split"><div>
+    ${first ? `<img class="big" id="mainImg" src="${esc(first.url)}" alt="${esc(p.name)}">` : visual(p, 'big')}
+    <div class="mut" id="mainCap">${esc(first?.label || '')}</div>
+    ${imgs.length > 1 ? `<div class="thumbs">${imgs.map(i => `<img src="${esc(i.url)}" alt="${esc(i.label || '')}" data-act="img" data-src="${esc(i.url)}" data-label="${esc(i.label || '')}">`).join('')}</div>` : ''}
+    </div><div><h1 style="font-size:28px">${esc(p.name)}</h1>
+    <div><span class="pr sale" style="font-size:30px">${baht(p.price)}</span>${d ? `<span class="old">${baht(p.original_price)}</span> <b class="sale">ลด ${d}%</b>` : ''}</div>
+    <table>${rows}</table>
+    <div class="box warn"><b>ตำหนิที่แจ้งไว้</b><br>${hasDefect(p) ? esc(p.defects) : 'ไม่พบตำหนิ'}</div>
+    ${p.down_payment ? `<div class="box"><b>คำนวณค่างวดโดยประมาณ</b>
+      <p class="mut" style="margin:4px 0">ดาวน์ <b id="dv"></b></p>
+      <input type="range" id="dr" aria-label="เงินดาวน์" min="${min}" max="${max}" step="1000" value="${down}" oninput="calc('${esc(code)}')">
+      <p>ผ่อน <select id="mo" aria-label="จำนวนงวด" onchange="calc('${esc(code)}')">${L.monthsOptions.map(m => `<option${m === MONTHS ? ' selected' : ''}>${m}</option>`).join('')}</select> เดือน</p>
+      <div class="pr" id="mv"></div><div class="mut">ดอกเบี้ย ${INTEREST * 100}% ต่อปี (ตัวเลขสมมติ ไม่ใช่ข้อเสนอจริง)</div></div>` : ''}
+    ${user ? '' : '<p class="mut">🔒 ต้องเข้าสู่ระบบก่อนจอง/ซื้อ/ผ่อน</p>'}<div class="acts"><button class="pri" data-act="order" data-code="${esc(code)}" data-type="reserve">จอง</button>
+      <button class="pri" data-act="order" data-code="${esc(code)}" data-type="purchase">ซื้อ</button>
+      ${p.down_payment ? `<button data-act="order" data-code="${esc(code)}" data-type="installment">ขอผ่อน</button>` : ''}
+      <button data-act="addcart" data-code="${esc(code)}">🛒 ${CART.includes(code) ? 'อยู่ในตะกร้าแล้ว' : 'เพิ่มลงตะกร้า'}</button>
+      <button data-act="wish" data-code="${esc(code)}">${WISH.has(code) ? '❤️ ในรายการโปรด' : '🤍 บันทึกรายการโปรด'}</button></div>
+    </div></div>` + related(p);
+}
+
+function related(p) {
+  const r = products.filter(x => x.category === p.category && x.code !== p.code)
+    .sort((a, b) => Math.abs(a.price - p.price) - Math.abs(b.price - p.price)).slice(0, 4);   // หมวดเดียวกัน ราคาใกล้เคียงก่อน
+  return r.length ? `<h2 style="margin-top:28px">สินค้าที่เกี่ยวข้อง</h2><div class="grid">${r.map(card).join('')}</div>` : '';
+}
+
+const PM = { bank_transfer: 'โอนผ่านธนาคาร', promptpay: 'พร้อมเพย์', cash: 'เงินสดที่ร้าน' };
+function viewCart() {
+  const its = CART.map(c => ({ c, p: products.find(x => x.code === c) })), ok = its.filter(x => x.p), total = ok.reduce((t, x) => t + due(x.p), 0);
+  return `<h2>🛒 ตะกร้าสินค้า</h2>` + (its.length ? `<div class="coL"><div class="box">${its.map(({ c, p }) => p
+    ? `<div class="row"><a href="#item-${encodeURIComponent(c)}" style="display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none">${visual(p, 'cthumb')}<span>${esc(p.name)}<br><span class="mut">สภาพ ${esc(p.grade || '-')} · จำนวน 1 (สินค้าชิ้นเดียว)</span></span></a>
+        <span style="text-align:right"><b>${baht(due(p))}</b> <button data-act="rmcart" data-code="${esc(c)}" aria-label="ลบออกจากตะกร้า">✕</button>
+          ${p.down_payment ? `<br><label class="mut"><input type="checkbox" data-act="instc" data-code="${esc(c)}" ${INSTC[c] ? 'checked' : ''}> ผ่อน ดาวน์ ${baht(p.down_payment)} · ${MONTHS} เดือน ≈ ${baht(Math.round(monthly(p.price - p.down_payment, MONTHS)))}/เดือน</label>` : ''}</span></div>`
+    : `<div class="row"><span class="mut">${esc(c)} — ไม่พร้อมขายแล้ว</span><button data-act="rmcart" data-code="${esc(c)}" aria-label="ลบ">✕</button></div>`).join('')}
+    <p><a href="#shop" data-act="nav" data-to="home">← เลือกสินค้าต่อ</a></p></div>
+    <div class="box sum"><b>สรุปรายการ</b><div class="row"><span>รวม</span><b>${baht(total)}</b></div><div class="mut">ค่าจัดส่งคำนวณในขั้นตอนถัดไป</div>
+    <button class="pri" data-act="tocheckout" style="width:100%;margin-top:10px" ${ok.length ? '' : 'disabled'}>สั่งซื้อและชำระเงิน</button></div></div>`
+    : '<div class="box">ตะกร้าว่าง <a href="#shop" data-act="nav" data-to="home">ไปเลือกสินค้า</a></div>');
+}
+let CO = { delivery: 'standard', tax: false, pay: 'bank_transfer', f: null, file: null };
+document.addEventListener('change', e => { if (e.target.id === 'co_slip') { CO.file = e.target.files[0] || null; $('co_slipName').textContent = CO.file ? 'ไฟล์ที่เลือก: ' + CO.file.name : ''; } });
+const CF = ['name', 'phone', 'addr', 'district', 'province', 'postcode', 'taxName', 'taxId', 'taxAddr', 'taxEmail'];
+function readForm() { CF.forEach(k => { const el = $('co_' + k); if (el && CO.f) CO.f[k] = el.value; }); }
+function viewCheckout() {
+  if (!user) return `<h2>สั่งซื้อและชำระเงิน</h2><div class="box">กรุณา <a href="#cart" onclick="openAuth('🔒 เข้าสู่ระบบเพื่อสั่งซื้อ');return false">เข้าสู่ระบบ</a> ก่อน</div>`;
+  const its = CART.map(c => products.find(x => x.code === c)).filter(Boolean);
+  if (!its.length) return `<h2>สั่งซื้อและชำระเงิน</h2><div class="box">ไม่มีสินค้าในตะกร้า (หรือสินค้าไม่พร้อมขายแล้ว)</div><p><a href="#shop" data-act="nav" data-to="home">← เลือกสินค้า</a></p>`;
+  if (!CO.f) CO.f = Object.assign(Object.fromEntries(CF.map(k => [k, ''])), lsGet('addr', {}));
+  const S = CONFIG.shop, F = CO.f, sub = its.reduce((t, p) => t + due(p), 0), fee = CO.delivery === 'standard' ? (+S.shipping_fee || 0) : 0, disc = CO.disc && CO.discSub === sub ? CO.disc : 0,
+    slip = CO.pay === 'cash' ? '' : `<div class="coF" style="margin-top:12px"><b>📎 แนบสลิปการโอน</b><input id="co_slip" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="สลิปการโอน"><div class="mut" id="co_slipName">${CO.file ? 'ไฟล์ที่เลือก: ' + esc(CO.file.name) : ''}</div><input id="co_slipAmt" type="number" readonly value="${sub + fee - disc}" aria-label="ยอดที่ต้องโอน (บาท)"><div class="mut">ต้องโอนให้ตรงกับยอดนี้เป๊ะ · jpg / png / webp / pdf ไม่เกิน 5 MB</div></div>`;
+  const opt = (name, val, on, label, dis) => `<label class="opt${on ? ' on' : ''}${dis ? ' dis' : ''}"><input type="radio" name="${name}" data-co="${name}" value="${val}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}> <span>${label}</span></label>`;
+  const inp = (k, ph) => `<input id="co_${k}" placeholder="${ph}" value="${esc(F[k] || '')}" autocomplete="off">`;
+  return `<h2>สั่งซื้อและชำระเงิน</h2><div class="coL"><div>
+    <div class="box coF"><h3><span class="stp">1</span>🚚 การจัดส่ง</h3>
+      ${opt('delivery', 'standard', CO.delivery === 'standard', `จัดส่งถึงบ้าน <span class="mut">${fee ? baht(fee) : 'ฟรี'}</span>`)}
+      ${opt('delivery', 'pickup', CO.delivery === 'pickup', 'รับที่ร้าน <span class="mut">ฟรี</span>')}
+      ${CO.delivery === 'standard' ? inp('name', 'ชื่อ-นามสกุลผู้รับ') + inp('phone', 'เบอร์โทรผู้รับ') + inp('addr', 'ที่อยู่ (บ้านเลขที่ ถนน ตำบล/แขวง)') + inp('district', 'อำเภอ/เขต') + inp('province', 'จังหวัด') + inp('postcode', 'รหัสไปรษณีย์')
+        : `<div class="mut">📍 รับสินค้าที่ ${esc(S.address)}</div>`}</div>
+    <div class="box coF"><h3><span class="stp">2</span>🧾 ใบเสร็จรับเงิน / ใบกำกับภาษี</h3>
+      ${opt('tax', 'false', !CO.tax, 'ไม่ขอใบกำกับภาษี')}${opt('tax', 'true', CO.tax, 'ขอใบกำกับภาษี')}
+      ${CO.tax ? inp('taxName', 'ชื่อ-นามสกุล / ชื่อบริษัท') + inp('taxId', 'เลขประจำตัวผู้เสียภาษี 13 หลัก') + inp('taxAddr', 'ที่อยู่ตามใบกำกับภาษี') + inp('taxEmail', 'อีเมลรับเอกสาร (ถ้ามี)') : ''}</div>
+    <div class="box coF"><h3><span class="stp">3</span>💳 วิธีชำระเงิน</h3>
+      ${opt('pay', 'bank_transfer', CO.pay === 'bank_transfer', 'โอนผ่านธนาคาร')}${opt('pay', 'promptpay', CO.pay === 'promptpay', 'พร้อมเพย์')}
+      ${CO.delivery === 'pickup' ? opt('pay', 'cash', CO.pay === 'cash', 'เงินสดที่ร้าน <span class="mut">(เฉพาะรับที่ร้าน)</span>') : ''}
+      ${opt('pay', 'card', false, 'บัตรเครดิต/เดบิต <span class="mut">(เร็วๆ นี้)</span>', true)}${opt('pay', 'wallet', false, 'e-wallet <span class="mut">(เร็วๆ นี้)</span>', true)}
+      <div class="mut" style="margin-top:8px">${CO.pay === 'cash' ? 'ชำระเงินสดเมื่อรับสินค้าที่ร้าน หลังร้านยืนยันคำสั่งซื้อ ไม่ต้องแนบสลิป' : CO.pay === 'promptpay' ? (S.promptpay ? `พร้อมเพย์: <b>${esc(S.promptpay)}</b>` : 'สอบถามเลขพร้อมเพย์ที่ร้าน')
+        : (S.bank_account ? `${esc(S.bank_name)} เลขที่ <b>${esc(S.bank_account)}</b> ชื่อบัญชี ${esc(S.bank_holder)}` : 'สอบถามบัญชีรับโอนที่ร้าน')}<br>
+        ${CO.pay === 'cash' ? '' : '<br>'}${CO.pay === 'cash' ? 'หลังกดสั่งซื้อ ร้านจะตรวจสอบและยืนยันสินค้า' : 'โอนเงินแล้วแนบสลิปด้านล่าง ร้านจะตรวจสอบสลิปและยืนยันสินค้า'}</div>${slip}</div>
+    <div class="msg" id="coMsg" role="alert"></div></div>
+    <div class="box sum"><b>สรุปคำสั่งซื้อ (${its.length})</b>
+      ${its.map(p => `<div class="row"><span>${esc(p.name)}${INSTC[p.code] && p.down_payment ? `<br><span class="mut">ผ่อน ${MONTHS} เดือน ราคา ${baht(p.price)}</span>` : ''}</span><span>${INSTC[p.code] && p.down_payment ? 'ดาวน์ ' : ''}${baht(due(p))}</span></div>`).join('')}
+      <div class="row"><span>ค่าจัดส่ง</span><span>${fee ? baht(fee) : 'ฟรี'}</span></div>
+      ${disc ? `<div class="row"><span>ส่วนลด (${esc(CO.coupon)})</span><span>-${baht(disc)}</span></div>` : ''}
+      <div class="row"><b>ยอดสุทธิ</b><b style="font-size:22px">${baht(sub + fee - disc)}</b></div>
+      <div class="coF"><input id="co_coupon" placeholder="โค้ดส่วนลด" value="${esc(CO.coupon || '')}" autocomplete="off"> <button data-act="applycoupon">ใช้โค้ด</button> <span class="mut" id="cpMsg"></span></div>
+      <button class="pri" id="placeBtn" data-act="placeorder" style="width:100%">สั่งซื้อสินค้า</button></div></div>`;
+}
+async function applyCoupon() {
+  readForm();
+  const code = $('co_coupon').value.trim(), sub = CART.map(c => products.find(x => x.code === c)).filter(Boolean).reduce((t, p) => t + due(p), 0);
+  if (!code) { CO.coupon = ''; CO.disc = 0; return route(true); }
+  const { data, error } = await sb.rpc('check_coupon', { p_code: code, p_sub: sub });
+  if (error) { $('cpMsg').textContent = error.message; return; }
+  CO.coupon = code.toUpperCase(); CO.disc = +data; CO.discSub = sub; route(true);
+}
+async function placeOrder() {
+  readForm();
+  const F = CO.f, msg = $('coMsg'), t = k => (F[k] || '').trim();
+  if (CO.delivery === 'standard' && !(t('name') && t('phone') && t('addr') && t('province') && t('postcode'))) { msg.textContent = 'กรอกที่อยู่จัดส่งให้ครบ'; return; }
+  if (CO.tax && !(t('taxName') && /^\d{13}$/.test(t('taxId')) && t('taxAddr'))) { msg.textContent = 'กรอกข้อมูลใบกำกับภาษีให้ครบ (เลขผู้เสียภาษี 13 หลัก)'; return; }
+  const f = CO.file, ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[f?.type], amt = +$('co_slipAmt')?.value;
+  if (CO.pay !== 'cash') {
+    if (!f) { msg.textContent = 'กรุณาแนบสลิปการโอน'; return; }
+    if (!ext) { msg.textContent = 'สลิปรองรับเฉพาะ jpg / png / webp / pdf'; return; }
+    if (f.size > 5 * 1024 * 1024) { msg.textContent = 'ไฟล์สลิปใหญ่เกิน 5 MB'; return; }
+    if (!(amt > 0)) { msg.textContent = 'กรอกจำนวนเงินที่โอน'; return; }
+  }
+  const btn = $('placeBtn'); btn.disabled = true; msg.textContent = '';
+  const { data, error } = await sb.rpc('place_checkout', { p_codes: CART,
+    p_shipping: { delivery: CO.delivery, name: t('name'), phone: t('phone'), addr: t('addr'), district: t('district'), province: t('province'), postcode: t('postcode') },
+    p_tax: { on: CO.tax, name: t('taxName'), id: t('taxId'), addr: t('taxAddr'), email: t('taxEmail') }, p_payment: CO.pay, p_coupon: CO.disc ? CO.coupon : null,
+    p_inst: Object.fromEntries(CART.filter(c => INSTC[c] && products.find(x => x.code === c)?.down_payment).map(c => [c, { months: MONTHS, rate: INTEREST }])) });
+  btn.disabled = false;
+  if (error) { msg.textContent = error.message; return; }
+  let slipErr = false;
+  if (CO.pay !== 'cash') {
+    const path = `${user.id}/${data}/${Date.now()}.${ext}`, up = await sb.storage.from('payment-proofs').upload(path, f, { contentType: f.type });
+    if (!up.error) {
+      const ins = await sb.from('payments').insert({ checkout_id: data, customer_id: user.id, kind: 'payment_slip', amount: amt, proof_path: path });
+      if (ins.error) { slipErr = true; await sb.storage.from('payment-proofs').remove([path]); }
+    } else slipErr = true;
+  }
+  lsSet('addr', { name: t('name'), phone: t('phone'), addr: t('addr'), district: t('district'), province: t('province'), postcode: t('postcode') });
+  CART = []; lsSet('cart', CART); CO.f = null; CO.file = null; CO.coupon = ''; CO.disc = 0; INSTC = {}; lsSet('instc', INSTC);
+  FLASH = CO.pay === 'cash' ? 'สั่งซื้อแล้ว ร้านจะตรวจสอบและติดต่อกลับ เมื่อร้านยืนยัน นำเงินสดมาชำระตอนรับสินค้าที่ร้าน'
+    : slipErr ? 'สั่งซื้อแล้ว แต่แนบสลิปไม่สำเร็จ กรุณากด "แนบสลิป" ที่ชุดคำสั่งซื้อด้านล่าง' : 'สั่งซื้อและแนบสลิปแล้ว ร้านจะตรวจสอบสลิปและติดต่อกลับ';
+  go('my');
+}
+document.addEventListener('change', e => {
+  const k = e.target.dataset?.co; if (!k) return;
+  readForm(); CO[k === 'delivery' ? 'delivery' : k === 'tax' ? 'tax' : 'pay'] = k === 'tax' ? e.target.value === 'true' : e.target.value;
+  if (CO.delivery !== 'pickup' && CO.pay === 'cash') CO.pay = 'bank_transfer';   // เงินสดใช้ได้เฉพาะรับที่ร้าน
+  route(true);
+});
+const ST = { pending: 'รอร้านติดต่อ', confirmed: 'ร้านยืนยันแล้ว', completed: 'เสร็จสิ้น', cancelled: 'ยกเลิก' };
+function viewWish() {
+  if (!user) return `<h2>❤️ รายการโปรด</h2><div class="box">กรุณา <a href="#shop" onclick="openAuth('🔒 เข้าสู่ระบบเพื่อดูรายการโปรด');return false">เข้าสู่ระบบ</a> ก่อน</div>`;
+  const ps = products.filter(p => WISH.has(p.code)), gone = WISH.size - ps.length;
+  return `<h2>❤️ รายการโปรด</h2>` + (ps.length ? `<div class="grid">${ps.map(card).join('')}</div>` : '<div class="box">ยังไม่มีรายการ กดรูปหัวใจที่สินค้าเพื่อบันทึก</div>')
+    + (gone > 0 ? `<p class="mut">มี ${gone} รายการที่ไม่พร้อมขายแล้ว (ถูกจองหรือขายไปแล้ว)</p>` : '');
+}
+function viewMy() {
+  if (!user) return `<h2>📋 คำขอของฉัน</h2><div class="box">กรุณา <a href="#shop" onclick="openAuth('🔒 เข้าสู่ระบบเพื่อดูคำขอของคุณ');return false">เข้าสู่ระบบ</a> ก่อน</div>`;
+  return `<h2>📋 คำขอของฉัน</h2><div class="box"><b>ข้อมูลติดต่อ</b><br><span class="mut">${esc(user.email)}</span>
+    <input id="myPhone" placeholder="เบอร์โทร" style="max-width:260px;display:block;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit">
+    <button data-act="savephone">บันทึกเบอร์</button> <span class="mut" id="myMsg"></span></div><div id="myBox"><p class="mut">กำลังโหลด...</p></div>`;
+}
+const PAYK = { payment_slip: 'สลิปโอนเงิน', id_card: 'สำเนาบัตรประชาชน', income_doc: 'เอกสารรายได้', other: 'อื่นๆ' }, PST = { pending: 'รอตรวจ', verified: 'ตรวจแล้ว', rejected: 'ไม่ผ่าน' };
+// ----- ข้อความแจ้งผลแบบไม่บังหน้าจอ + กล่องยืนยัน (แทน alert / confirm) -----
+const toast = (m, ms = 4000) => {
+  let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.textContent = m; t.className = 'show'; clearTimeout(t._h); t._h = setTimeout(() => t.className = '', ms);
+};
+const ask = m => new Promise(res => {
+  let d = $('askDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'askDlg';
+    d.innerHTML = '<p id="askMsg"></p><button class="pri" id="askOk">ตกลง</button> <button id="askNo">ยกเลิก</button>';
+    document.body.append(d); $('askOk').onclick = () => d.close('ok'); $('askNo').onclick = () => d.close('no');
+  }
+  $('askMsg').textContent = m; d.returnValue = ''; d.onclose = () => res(d.returnValue === 'ok'); d.showModal();
+});
+// แถบความคืบหน้า: n = จำนวนขั้นที่ผ่านแล้ว
+const progress = (stages, n) => `<div class="prog">${stages.map((s, i) => `<span class="${i < n ? 'done' : i === n ? 'cur' : ''}">${s}</span>`).join('')}</div>`;
+const SHIP = { preparing: 'กำลังเตรียมสินค้า', shipped: '🚚 จัดส่งแล้ว', delivered: '✅ ส่งถึงแล้ว' };
+const RVST = { pending: 'รอร้านตรวจ', shown: 'แสดงแล้ว', hidden: 'ซ่อนอยู่' };
+let RV = {}, REVIEWS = [], REVID = null, STATS = { sold: {}, ratings: {}, show_sales: false };
+async function loadStats() {
+  const { data } = await sb.rpc('shop_stats');
+  if (data) { STATS = data; route(true); }
+}
+const reviewBtn = r => r.status !== 'completed' ? '' : RV[r.id] ? ` <span class="mut">รีวิวแล้ว ${'★'.repeat(RV[r.id].rating)} (${RVST[RV[r.id].status]})</span>` : ` <button data-act="review" data-id="${esc(r.id)}" style="margin-left:6px">เขียนรีวิว</button>`;
+const reviewsBox = () => REVIEWS.length ? `<h2 class="hh">💬 รีวิวจากลูกค้า</h2><div class="grid">${REVIEWS.map(r => `<div class="box"><div style="color:var(--gold)">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div><p>${esc(r.body)}</p><div class="mut">${esc(r.full_name || 'ลูกค้า')}</div></div>`).join('')}</div>` : '';
+let ORD = {};
+let COS = {};
+async function loadMy() {
+  if (!user) return;
+  const [o, pr, pay, cos, link, rv] = await Promise.all([
+    sb.from('orders_view').select('*').eq('customer_id', user.id).order('created_at', { ascending: false }),
+    sb.from('profiles').select('phone').eq('id', user.id).single(),
+    sb.from('payments').select('*').order('created_at'),
+    sb.from('checkouts').select('*').order('created_at', { ascending: false }),
+    sb.from('orders').select('id,checkout_id').not('checkout_id', 'is', null),
+    sb.from('reviews').select('order_id,rating,status')]);
+  if ($('myPhone') && pr.data) $('myPhone').value = pr.data.phone || '';
+  if (!$('myBox')) return;
+  if (o.error) { $('myBox').innerHTML = `<div class="box">โหลดไม่สำเร็จ: ${esc(o.error.message)}</div>`; return; }
+  const coOf = Object.fromEntries((link.data || []).map(x => [x.id, x.checkout_id])), by = {}, byCo = {};
+  (pay.data || []).forEach(x => x.order_id ? (by[x.order_id] ||= []).push(x) : (byCo[x.checkout_id] ||= []).push(x));
+  ORD = Object.fromEntries(o.data.map(r => [r.id, r])); COS = Object.fromEntries((cos.data || []).map(c => [c.id, c]));
+  RV = Object.fromEntries((rv.data || []).map(x => [x.order_id, x]));
+  const S = CONFIG.shop, payRows = l => (l || []).map(x => `<div class="mut">• ${esc(PAYK[x.kind] || x.kind)}${x.amount ? ' ' + baht(x.amount) : ''} <span class="st ${x.status === 'verified' ? 'confirmed' : x.status === 'rejected' ? 'cancelled' : ''}">${esc(PST[x.status])}</span>${x.reject_reason ? ' เหตุผล: ' + esc(x.reject_reason) : ''}${x.status === 'pending' ? ` <button class="link" data-act="delslip" data-id="${esc(x.id)}" data-p="${esc(x.proof_path)}">ลบ</button>` : ''}</div>`).join('');
+  const orderBox = (r, inCo) => `<div class="box ord"><div><b>${esc(r.product_name || r.product_code)}</b>
+      <div class="mut">${esc(TYPE_LABEL[r.order_type] || r.order_type)} · ${r.product_price != null ? baht(r.product_price) : ''} · ${new Date(r.created_at).toLocaleString((document.documentElement.lang==='en'?'en-GB':'th-TH'))}</div></div>
+      <div><span class="st ${esc(r.status)}">${esc(ST[r.status] || r.status)}</span>${r.queue_no ? ` <b>คิวที่ ${r.queue_no}</b>` : ''}
+      ${!inCo && (r.status === 'pending' || r.status === 'confirmed') ? `<button data-act="proof" data-id="${esc(r.id)}" style="margin-left:8px">แนบหลักฐาน</button>` : ''}
+      ${r.status === 'pending' ? `<button data-act="cancelorder" data-id="${esc(r.id)}" style="margin-left:6px">ยกเลิก</button>` : ''}${reviewBtn(r)}</div>
+      ${!inCo && r.status !== 'cancelled' ? progress(['ส่งคำขอ', 'ร้านยืนยัน', 'เสร็จสิ้น'], { pending: 1, confirmed: 2, completed: 3 }[r.status] ?? 1) : ''}
+      ${(by[r.id] || []).length ? `<div style="flex-basis:100%">${payRows(by[r.id])}</div>` : ''}</div>`;
+  const coProg = c => {
+    const st = o.data.filter(r => coOf[r.id] === c.id).map(r => r.status); if (!st.length || st.every(x => x === 'cancelled')) return '';
+    const std = c.delivery === 'standard', stages = std ? ['ส่งคำขอ', 'ร้านยืนยัน', 'จัดส่งแล้ว', 'เสร็จสิ้น'] : ['ส่งคำขอ', 'ร้านยืนยัน', 'เสร็จสิ้น'];
+    return progress(stages, st.includes('completed') ? stages.length : st.includes('confirmed') ? (std && c.ship_status !== 'preparing' ? 3 : 2) : 1);
+  };
+  const coBox = c => `<div class="box" style="border-left:4px solid var(--gold)"><div class="ord"><div><b>ชุดคำสั่งซื้อ #${esc(c.id.slice(0, 8))}</b>
+      <div class="mut">รวม ${baht(c.total)} (ค่าจัดส่ง ${baht(c.shipping_fee)}${c.discount > 0 ? ` ส่วนลด ${baht(c.discount)}` : ''}) · ${c.delivery === 'pickup' ? 'รับที่ร้าน' : 'จัดส่ง'} · ${esc(PM[c.payment_method] || '')} · ${new Date(c.created_at).toLocaleString((document.documentElement.lang==='en'?'en-GB':'th-TH'))}</div></div>
+      ${coProg(c)}
+      <details class="mut"><summary>รายละเอียด</summary>${c.delivery === 'pickup' ? 'รับที่ร้าน' : `${esc(c.recipient_name)} ${esc(c.recipient_phone)}<br>${esc(c.address_line)} ${esc(c.district || '')} ${esc(c.province)} ${esc(c.postcode)}`}${c.tax_invoice ? `<br>🧾 ใบกำกับภาษี: ${esc(c.tax_name)} · ${esc(c.tax_id)}<br>${esc(c.tax_address)}` : ''}</details>
+      ${c.delivery === 'standard' ? `<div class="mut">${SHIP[c.ship_status] || SHIP.preparing}${c.tracking_no ? ` · ${esc(c.carrier || '')} เลขพัสดุ <b>${esc(c.tracking_no)}</b>` : ''}</div>` : ''}
+      ${c.payment_method === 'cash' ? '<span class="mut">ชำระเงินสดที่ร้าน</span>' : `<button data-act="proof" data-id="${esc(c.id)}" data-co="1">แนบสลิป</button>`}</div>${payRows(byCo[c.id])}
+      ${o.data.filter(r => coOf[r.id] === c.id).map(r => orderBox(r, true)).join('')}</div>`;
+  const bank = `<div class="box"><b>🏦 บัญชีรับโอน</b><br>${S.bank_account ? `${esc(S.bank_name)} · เลขที่ <b>${esc(S.bank_account)}</b><br>ชื่อบัญชี ${esc(S.bank_holder)}` : 'สอบถามบัญชีรับโอนได้ที่ร้าน'}<div class="mut">โอนหลังร้านยืนยันคำขอ แล้วกด "แนบสลิป/แนบหลักฐาน"</div></div>`;
+  const solo = o.data.filter(r => !coOf[r.id]), flash = FLASH ? `<div class="box warn">${esc(FLASH)}</div>` : ''; FLASH = '';
+  $('myBox').innerHTML = flash + bank + (o.data.length ? (cos.data || []).map(coBox).join('') + solo.map(r => orderBox(r, false)).join('') : '<div class="box">ยังไม่มีคำขอ</div>');
+}
+function openProof(id, co) {
+  const r = co ? COS[id] : ORD[id]; if (!r) return;
+  current = { ...(current || {}), orderId: co ? null : id, checkoutId: co ? id : null };
+  $('payTitle').textContent = co ? 'แนบสลิป: ชุดคำสั่งซื้อ #' + id.slice(0, 8) : 'แนบหลักฐาน: ' + (r.product_name || r.product_code);
+  $('payKind').innerHTML = Object.entries(PAYK).filter(([k]) => co ? ['payment_slip', 'other'].includes(k) : (r.order_type === 'installment' || !['id_card', 'income_doc'].includes(k)))
+    .map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('payFile').value = $('payNote').value = ''; $('payAmount').value = co ? r.total : ''; $('payAmount').readOnly = !!co; $('payMsg').textContent = '';
+  payDlg.showModal();
+}
+function friendlyErr(e) {
+  const m = e?.message || '';
+  if (/row-level security/i.test(m)) return 'ยอดสลิปต้องตรงกับยอดที่ต้องชำระ หรือข้อมูลไม่ถูกต้อง';
+  if (/duplicate key|unique/i.test(m)) return 'มีสลิปที่ใช้งานอยู่แล้ว กรุณาลบใบเดิมก่อน';
+  return 'บันทึกไม่สำเร็จ: ' + m;
+}
+$('paySubmit').onclick = async () => {
+  const f = $('payFile').files[0], kind = $('payKind').value, amount = +$('payAmount').value, msg = $('payMsg');
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[f?.type];
+  if (!f) { msg.textContent = 'กรุณาเลือกไฟล์'; return; }
+  if (!ext) { msg.textContent = 'รองรับเฉพาะ jpg / png / webp / pdf'; return; }
+  if (f.size > 5 * 1024 * 1024) { msg.textContent = 'ไฟล์ใหญ่เกิน 5 MB'; return; }
+  if (kind === 'payment_slip' && !(amount > 0)) { msg.textContent = 'กรอกจำนวนเงินที่โอน'; return; }
+  const orderId = current.orderId || current.checkoutId, path = `${user.id}/${orderId}/${Date.now()}.${ext}`;
+  $('paySubmit').disabled = true; msg.textContent = 'กำลังอัปโหลด...';
+  const up = await sb.storage.from('payment-proofs').upload(path, f, { contentType: f.type });
+  if (up.error) { msg.textContent = 'อัปโหลดไม่สำเร็จ: ' + up.error.message; $('paySubmit').disabled = false; return; }
+  const ins = await sb.from('payments').insert({ order_id: current.checkoutId ? null : orderId, checkout_id: current.checkoutId || null, customer_id: user.id, kind, amount: amount > 0 ? amount : null, proof_path: path, note: $('payNote').value.trim() || null });
+  $('paySubmit').disabled = false;
+  if (ins.error) { await sb.storage.from('payment-proofs').remove([path]); msg.textContent = friendlyErr(ins.error); return; }
+  payDlg.close(); loadMy();
+};
+$('rvSubmit').onclick = async () => {
+  const body = $('rvText').value.trim(); if (!body) { $('rvMsg').textContent = 'กรุณาเขียนรีวิว'; return; }
+  const { error } = await sb.from('reviews').insert({ order_id: REVID, rating: +$('rvStar').value, body });
+  if (error) { $('rvMsg').textContent = 'ส่งไม่สำเร็จ: ' + error.message; return; }
+  reviewDlg.close(); FLASH = 'ขอบคุณสำหรับรีวิว ร้านจะตรวจสอบก่อนแสดงบนหน้าแรก'; loadMy();
+};
+async function loadReviews() {
+  const { data } = await sb.from('reviews_public').select('*').order('created_at', { ascending: false }).limit(6);
+  if (data?.length) { REVIEWS = data; route(true); }
+}
+async function loadWish() {
+  const { data } = await sb.from('wishlist').select('product_code');
+  WISH = new Set((data || []).map(r => r.product_code)); renderAuth(); route(true);
+}
+async function toggleWish(code) {
+  if (!user) return openAuth('🔒 เข้าสู่ระบบเพื่อบันทึกรายการโปรด');
+  const had = WISH.has(code);
+  const { error } = had ? await sb.from('wishlist').delete().eq('product_code', code)
+                        : await sb.from('wishlist').insert({ user_id: user.id, product_code: code });
+  if (error) return toast('บันทึกไม่สำเร็จ: ' + error.message);
+  had ? WISH.delete(code) : WISH.add(code); renderAuth(); route(true);
+}
+
+function viewCompare() {
+  const ps = CMP.map(c => products.find(p => p.code === c)).filter(Boolean);
+  if (ps.length < 2) return `<h1>เปรียบเทียบสินค้า</h1><p class="sub">คุณไม่มีรายการเปรียบเทียบ ติ๊ก “เปรียบเทียบ” ที่สินค้าอย่างน้อย 2 รายการก่อน</p><p><a href="#shop">ไปเลือกสินค้า</a></p>`;
+  const row = (l, f) => `<tr><th>${l}</th>${ps.map(p => `<td>${f(p) || '–'}</td>`).join('')}</tr>`;
+  return `<h1>เปรียบเทียบสินค้า</h1><div style="overflow-x:auto;margin-top:14px"><table>
+    ${row('สินค้า', p => `<b>${esc(p.name)}</b>`)}${row('ราคา', p => baht(p.price))}${row('เกรดสภาพ', p => esc(p.grade))}
+    ${row('สเปก', p => esc(p.spec))}${row('ปีรถ', p => p.car_year)}${row('เลขไมล์', p => p.mileage_km && Number(p.mileage_km).toLocaleString() + ' กม.')}
+    ${row('ตำหนิ', p => hasDefect(p) ? esc(p.defects) : 'ไม่พบ')}${row('ประกัน', p => esc(p.warranty))}
+    </table></div><p><a href="#shop">← เลือกสินค้าเพิ่ม</a></p>`;
+}
+
+function renderMenu() {
+  const items = [['all', 'แนะนำ'], ['sale', 'ลดราคา'], ...cats().map(c => [c, c])];
+  const count = k => k === 'all' ? products.length : k === 'sale' ? products.filter(disc).length : products.filter(p => p.category === k).length;
+  const homeOn = CAT === 'all' && !Q && !F.loan, on = k => (k === 'info' && location.hash.startsWith('#page-')) || (k === 'home' && homeOn) || (k === 'sale' && CAT === 'sale') || (k === 'cats' && CAT !== 'all' && CAT !== 'sale');
+  const dd = (label, k, body) => `<div class="dd"><button class="nl${on(k) ? ' on' : ''}" data-act="dd">${esc(label)} ▾</button><div class="ddm">${body}</div></div>`;
+  $('navlinks').innerHTML = CONFIG.nav.map(([label, to]) => to === 'products'
+    ? dd(label, to, `<button data-act="cat" data-cat="all">🛍️ สินค้าทั้งหมด <span>${products.length}</span></button>
+        <button data-act="cat" data-cat="sale">🏷️ สินค้าลดราคา <span>${count('sale')}</span></button>
+        <button data-act="nav" data-to="loan">💳 ผ่อนได้ <span>${products.filter(p => p.down_payment).length}</span></button>`)
+    : to === 'cats'
+    ? dd(label, to, cats().map(c => `<button data-act="cat" data-cat="${esc(c)}">${icon(c)} ${esc(c)} <span>${count(c)}</span></button>`).join(''))
+    : to === 'info'
+    ? dd(label, to, Object.entries(CONFIG.pages).map(([k, v]) => `<button data-act="nav" data-to="${k}">${v.icon} ${esc(v.title)}</button>`).join(''))
+    : `<button class="nl${on(to) ? ' on' : ''}" data-act="nav" data-to="${esc(to)}">${esc(label)}</button>`).join('');
+  $('drawer').innerHTML = '<button class="cat" data-act="nav" data-to="home"><span>🏠 หน้าหลัก</span></button><button class="cat" data-act="nav" data-to="contact"><span>📞 ติดต่อเรา</span></button>' + Object.entries(CONFIG.pages).map(([k, v]) => `<button class="cat" data-act="nav" data-to="${k}"><span>${v.icon} ${esc(v.title)}</span></button>`).join('') + '<div class="mut" style="padding:6px 12px">หมวดสินค้า</div>' + items.map(([k, n]) =>
+    `<button class="cat${k === CAT ? ' on' : ''}" data-act="cat" data-cat="${esc(k)}"><span>${k === 'all' ? '🛍️' : k === 'sale' ? '🏷️' : icon(k)} ${esc(n)}</span><span>${count(k)}</span></button>`).join('');
+  const grades = [...new Set(products.map(p => p.grade).filter(Boolean))].sort();
+  $('side').innerHTML = `<h3 style="margin:6px 0">ตัวกรอง</h3>
+    <details open><summary>เกรดสภาพ</summary>${grades.map(g => `<label class="fl"><input type="checkbox" data-f="grade" value="${esc(g)}" ${F.grades.has(g) ? 'checked' : ''}> เกรด ${esc(g)}</label>`).join('')}</details>
+    <details open><summary>ช่วงราคา</summary>${CONFIG.priceRanges.map((r, i) => `<label class="fl"><input type="radio" name="pr" data-f="price" value="${i}" ${F.price === i ? 'checked' : ''}> ${r[2]}</label>`).join('')}
+      <label class="fl"><input type="radio" name="pr" data-f="price" value="" ${F.price === null ? 'checked' : ''}> ทุกราคา</label></details>
+    <details open><summary>ตัวเลือก</summary><label class="fl"><input type="checkbox" data-f="loan" ${F.loan ? 'checked' : ''}> ผ่อนได้</label>
+      <label class="fl"><input type="checkbox" data-f="sale" ${F.sale ? 'checked' : ''}> ลดราคา</label></details>
+    <button data-act="resetf" style="margin:8px 0">ล้างตัวกรอง</button>`;
+}
+function renderBar() {
+  $('cbar').style.display = CMP.length ? 'flex' : 'none';
+  $('cmpN').textContent = CMP.length ? `(${CMP.length})` : '';
+  $('cbar').innerHTML = `<span>เลือกแล้ว ${CMP.length} รายการ</span><a href="#compare">เปรียบเทียบ</a><button data-act="clearcmp" style="padding:2px 10px">ล้าง</button>`;
+}
+
+// ---------- เส้นทาง (hash) ----------
+function route(keepScroll) {
+  const h = decodeURIComponent((location.hash || '#shop').slice(1)), m = /^item-(.+)$/.exec(h);
+  $('app').innerHTML = m ? viewItem(m[1]) : CONFIG.pages[h] ? viewPage(h) : h === 'cart' ? viewCart() : h === 'checkout' ? viewCheckout() : h === 'wish' ? viewWish() : h === 'my' ? viewMy() : h === 'compare' ? viewCompare() : viewShop();
+  if ($('dr')) calc(m[1]);
+  if (h === 'my') loadMy();
+  $('cartN').textContent = CART.length ? `(${CART.length})` : '';
+  if ($('slides')) slide(SL);
+  renderMenu(); renderBar(); $('sug').style.display = 'none';
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+function viewPage(id) {
+  const P = CONFIG.pages[id], fmt = t => esc(t.replace('{about}', CONFIG.shop.about)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  return `<h2>${P.icon} ${esc(P.title)}</h2>` + (P.faq
+    ? P.faq.map(([q, a]) => `<details class="box"><summary><b>${esc(q)}</b></summary><p>${esc(a)}</p></details>`).join('')
+    : `<div class="box">${P.body.map(t => `<p>${fmt(t)}</p>`).join('')}</div>`)
+    + `<p><a href="#shop" data-act="nav" data-to="home">← กลับไปดูสินค้า</a></p>`;
+}
+const go = h => location.hash === '#' + h ? route() : (location.hash = '#' + h);
+window.addEventListener('hashchange', () => route());
+
+window.calc = code => {
+  const p = products.find(x => x.code === code), down = +$('dr').value, months = +$('mo').value;
+  INST = { code, down, months };
+  $('dv').textContent = baht(down);
+  $('mv').textContent = 'ค่างวดประมาณ ' + baht(Math.round(monthly(p.price - down, months))) + ' / เดือน';
+};
+
+// ---------- เมนูหมวดซ้ายบน ----------
+function closeMobileMenu() { $('drawer').classList.remove('open'); $('scrim').style.display = 'none'; }
+$('menuBtn').onclick = () => { const o = $('drawer').classList.toggle('open'); $('scrim').style.display = o ? 'block' : 'none'; };
+$('scrim').onclick = closeMobileMenu;
+
+// ---------- แบนเนอร์หน้าแรก ----------
+let SL = 0, HOVER = false;
+function slide(i) {
+  const n = CONFIG.banners.length, s = $('slides'); if (!s) return;
+  SL = (i + n) % n; s.style.transform = `translateX(-${SL * 100}%)`;
+  document.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === SL));
+}
+$('app').onmouseover = e => { HOVER = !!e.target.closest('#hero'); };      // เมาส์อยู่บนแบนเนอร์ = หยุดเลื่อน
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  setInterval(() => { if ($('slides') && !HOVER) slide(SL + 1); }, CONFIG.bannerSeconds * 1000);
+
+// ---------- คลิก / ค้นหา / เปรียบเทียบ ----------
+document.addEventListener('click', e => {
+  if (!e.target.closest('.sbox')) $('sug').style.display = 'none';
+  const dd = e.target.closest('[data-act="dd"]')?.parentElement;                       // เมนูย่อย: แตะเพื่อเปิด/ปิด (มือถือ/ทัชสกรีน)
+  document.querySelectorAll('.dd.open').forEach(x => x !== dd && x.classList.remove('open'));
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const d = a.dataset;
+  if (d.act === 'dd') dd.classList.toggle('open');
+  if (d.act === 'nav') { if (a.tagName === 'A') e.preventDefault(); navTo(d.to); }
+  if (d.act === 'search') { e.preventDefault(); applySearch(); }
+  if (d.act === 'cat') { CAT = d.cat; closeMobileMenu(); go('shop'); }
+  if (d.act === 'img') { $('mainImg').src = d.src; $('mainCap').textContent = d.label; }
+  if (d.act === 'order') openOrder(d.code, d.type);
+  if (d.act === 'wish') toggleWish(d.code);
+  if (d.act === 'proof') openProof(d.id, d.co);
+  if (d.act === 'review') { REVID = d.id; $('rvText').value = $('rvMsg').textContent = ''; reviewDlg.showModal(); }
+  if (d.act === 'applycoupon') applyCoupon();
+  if (d.act === 'instc') { INSTC[d.code] = !INSTC[d.code]; lsSet('instc', INSTC); route(true); }
+  if (d.act === 'addcart') { if (!CART.includes(d.code)) CART.push(d.code); lsSet('cart', CART); go('cart'); }
+  if (d.act === 'rmcart') { CART = CART.filter(c => c !== d.code); lsSet('cart', CART); route(true); }
+  if (d.act === 'tocheckout') { if (!user) { pending = { checkout: true }; openAuth('🔒 เข้าสู่ระบบเพื่อสั่งซื้อ'); } else go('checkout'); }
+  if (d.act === 'placeorder') placeOrder();
+  if (d.act === 'savephone') sb.from('profiles').update({ phone: $('myPhone').value.trim() }).eq('id', user.id)
+    .then(({ error }) => { $('myMsg').textContent = error ? 'บันทึกไม่สำเร็จ' : 'บันทึกแล้ว'; });
+  if (d.act === 'delslip') ask('ลบหลักฐานนี้?').then(ok => ok && sb.from('payments').delete().eq('id', d.id)
+    .then(({ error }) => { if (error) return toast('ลบไม่สำเร็จ: ' + error.message); sb.storage.from('payment-proofs').remove([d.p]); loadMy(); }));
+  if (d.act === 'cancelorder') ask('ยกเลิกคำขอนี้?').then(ok => ok && sb.rpc('cancel_my_order', { p_id: d.id })
+    .then(({ error }) => error ? toast('ยกเลิกไม่สำเร็จ: ' + error.message) : loadMy()));
+  if (d.act === 'slide') slide(SL + +d.d);
+  if (d.act === 'dot') slide(+d.i);
+  if (d.act === 'banner') {
+    if (d.to.startsWith('#')) location.hash = d.to;
+    else if (d.to === 'all') $('app').querySelector('.circles')?.scrollIntoView({ behavior: 'smooth' });
+    else { CAT = d.to; go('shop'); }
+  }
+  if (d.act === 'clearcmp') { CMP = []; route(true); }
+  if (d.act === 'resetf') { F = { grades: new Set(), price: null, loan: false, sale: false }; route(true); }
+  if (d.act === 'filt') $('side').classList.toggle('open');
+});
+document.addEventListener('change', e => {
+  const t = e.target, f = t.dataset?.f;
+  if (f) {
+    if (f === 'grade') t.checked ? F.grades.add(t.value) : F.grades.delete(t.value);
+    else if (f === 'price') F.price = t.value === '' ? null : +t.value;
+    else F[f] = t.checked;
+    return route(true);
+  }
+  const c = t.dataset?.cmp; if (!c) return;
+  if (e.target.checked && CMP.length >= CONFIG.maxCompare) { e.target.checked = false; return toast(`เปรียบเทียบได้สูงสุด ${CONFIG.maxCompare} รายการ`); }
+  CMP = e.target.checked ? [...CMP, c] : CMP.filter(x => x !== c);
+  renderBar();
+});
+function suggest() {                                           // คำแนะนำขณะพิมพ์
+  const q = $('q').value.trim().toLowerCase();
+  if (!q) { $('sug').style.display = 'none'; return; }
+  const hit = products.filter(p => (p.name + ' ' + p.category + ' ' + (p.spec || '') + ' ' + p.code).toLowerCase().includes(q));
+  $('sug').innerHTML = hit.slice(0, 6).map(p => `<a href="#item-${encodeURIComponent(p.code)}"><span class="sth">${images[p.code]?.[0] ? `<img src="${esc(images[p.code][0].url)}" alt="">` : icon(p.category)}</span><span>${esc(p.name)}<br><b>${baht(p.price)}</b></span></a>`).join('')
+    + (hit.length ? `<a href="#shop" class="all" data-act="search">ดูผลทั้งหมด (${hit.length}) →</a>` : '<div class="mut" style="padding:10px 12px">ไม่พบสินค้า</div>');
+  $('sug').style.display = 'block';
+}
+function applySearch() { Q = $('q').value.trim(); CAT = 'all'; $('sug').style.display = 'none'; go('shop'); }
+$('q').oninput = suggest;
+$('q').onkeydown = e => { if (e.key === 'Enter') applySearch(); if (e.key === 'Escape') $('sug').style.display = 'none'; };
+$('qBtn').onclick = applySearch;
+function navTo(to) {
+  if (CONFIG.pages[to]) { closeMobileMenu(); return go(to); }
+  if (to === 'contact') return $('foot').scrollIntoView({ behavior: 'smooth' });
+  if (to === 'home') { CAT = 'all'; Q = ''; $('q').value = ''; F = { grades: new Set(), price: null, loan: false, sale: false }; }
+  else if (to === 'sale') CAT = 'sale';
+  else if (to === 'loan') { CAT = 'all'; F.loan = true; }
+  closeMobileMenu(); go('shop');
+}
+
+// ---------- เข้าสู่ระบบ / สมัครสมาชิก ----------
+function renderAuth() {
+  $('authArea').innerHTML = user
+    ? `<a class="hl" href="#wish" title="รายการโปรด">❤️${WISH.size ? ' ' + WISH.size : ''}</a> <a class="hl" href="#my" title="คำขอของฉัน">📋 <span class="hide-m2">คำขอของฉัน</span></a> <span class="em" title="${esc(user.email)}">👤 <span class="emt">${esc(user.email)}</span></span> <button onclick="logout()">ออก</button>`
+    : `<button onclick="openAuth()" title="เข้าสู่ระบบ / สมัคร">👤 <span class="hide-m2">เข้าสู่ระบบ / สมัคร</span></button>`;
+}
+window.openAuth = note => { $('authMsg').textContent = ''; $('authMsg').style.color = ''; $('authNote').textContent = typeof note === 'string' ? note : ''; authDlg.showModal(); };
+window.logout = () => sb.auth.signOut();
+$('authToggle').onclick = () => {
+  signupMode = !signupMode;
+  $('authTitle').textContent = $('authSubmit').textContent = signupMode ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
+  $('authToggle').textContent = signupMode ? 'มีบัญชีแล้ว? เข้าสู่ระบบ' : 'ยังไม่มีบัญชี? สมัครสมาชิก';
+  $('fullName').style.display = $('phone').style.display = signupMode ? 'block' : 'none';
+  $('forgotBtn').style.display = signupMode ? 'none' : '';
+};
+$('forgotBtn').onclick = async () => {
+  const email = $('email').value.trim().toLowerCase();
+  if (!email) { $('authMsg').textContent = 'กรอกอีเมลก่อน แล้วกด "ลืมรหัสผ่าน?"'; return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  $('authMsg').style.color = error ? '' : 'inherit';
+  $('authMsg').textContent = error ? error.message : 'ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลแล้ว (ถ้าอีเมลนี้มีบัญชี)';
+};
+$('pwSave').onclick = async () => {
+  const pw = $('newPw').value;
+  if (pw.length < 6) { $('pwMsg').textContent = 'รหัสผ่านต้องมีอย่างน้อย 6 ตัว'; return; }
+  const { error } = await sb.auth.updateUser({ password: pw });
+  if (error) { $('pwMsg').textContent = error.message; return; }
+  pwDlg.close(); $('newPw').value = ''; toast('เปลี่ยนรหัสผ่านแล้ว');
+};
+function checkEmail(e) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) return 'รูปแบบอีเมลไม่ถูกต้อง';
+  const [name, domain] = e.split('@');
+  if (CONFIG.blockedEmailDomains.includes(domain)) return 'ไม่รับอีเมลชั่วคราว กรุณาใช้อีเมลจริง';
+  const fix = CONFIG.emailTypos[domain];
+  return fix ? `หมายถึง ${name}@${fix} หรือไม่? กรุณาแก้ไขอีเมล` : '';
+}
+$('authSubmit').onclick = async () => {
+  const email = $('email').value.trim().toLowerCase(), password = $('password').value;
+  $('authMsg').textContent = '';
+  let res;
+  if (signupMode) {
+    const bad = password.length < 6 ? 'รหัสผ่านต้องมีอย่างน้อย 6 ตัว' : checkEmail(email);
+    if (bad) { $('authMsg').textContent = bad; return; }
+    res = await sb.auth.signUp({ email, password, options: { data: { full_name: $('fullName').value.trim(), phone: $('phone').value.trim() } } });
+    if (!res.error && res.data.user?.identities?.length === 0)   // อีเมลนี้มีบัญชีอยู่แล้ว
+      res.error = { message: 'อีเมลนี้สมัครไว้แล้ว กรุณาเข้าสู่ระบบ' };
+    if (!res.error && res.data.session && $('phone').value.trim())
+      await sb.from('profiles').update({ phone: $('phone').value.trim() }).eq('id', res.data.user.id);
+  } else res = await sb.auth.signInWithPassword({ email, password });
+  if (res.error) { $('authMsg').textContent = /already registered/i.test(res.error.message) ? 'อีเมลนี้สมัครไว้แล้ว กรุณาเข้าสู่ระบบ' : res.error.message; return; }
+  authDlg.close();
+  if (signupMode) toast('สมัครสมาชิกแล้ว ถ้าระบบส่งอีเมลยืนยัน กรุณายืนยันก่อนเข้าสู่ระบบ');
+};
+
+// ---------- ส่งคำขอ จอง / ซื้อ / ผ่อน ----------
+function openOrder(code, type) {
+  if (!user) { pending = { code, type }; return openAuth('🔒 กรุณาเข้าสู่ระบบเพื่อ' + TYPE_LABEL[type]); } // ไม่ล็อกอิน = จองไม่ได้
+  const p = products.find(x => x.code === code);
+  const i = INST.code === code ? INST : { down: p.down_payment || 0, months: MONTHS };
+  current = { p, type, ...i };
+  $('orderTitle').textContent = `${TYPE_LABEL[type]}: ${p.name}`;
+  $('orderBody').innerHTML = `<p>ราคาขาย ${baht(p.price)}</p>` + (type === 'installment'
+    ? `<p>เงินดาวน์ ${baht(i.down)} · ผ่อน ${i.months} เดือน<br>ค่างวดโดยประมาณ <b>${baht(Math.round(monthly(p.price - i.down, i.months)))}/เดือน</b> (ตัวเลขสมมติ)</p>` : '');
+  $('orderMsg').textContent = '';
+  orderDlg.showModal();
+}
+$('orderSubmit').onclick = async () => {
+  const { p, type, down, months } = current;
+  const row = { customer_id: user.id, product_code: p.code, order_type: type };
+  if (type === 'installment') Object.assign(row, { down_payment: down, interest_rate: INTEREST, months });
+  const { error } = await sb.from('orders').insert(row);
+  if (error) { $('orderMsg').textContent = 'ส่งคำขอไม่สำเร็จ: ' + error.message; return; }
+  orderDlg.close();
+  toast('ส่งคำขอแล้ว ทางร้านจะติดต่อกลับครับ');
+};
+
+// ---------- ข้อมูลร้านจาก CONFIG ----------
+function renderStatic() {
+  const S = CONFIG.shop;
+  const lineUrl = S.line && !/yourline/i.test(S.line) ? 'https://line.me/R/ti/p/' + encodeURIComponent(S.line.startsWith('@') ? S.line : '@' + S.line).replace('%40', '@') : '';
+$('logoName').textContent = S.name; $('logoAcc').textContent = S.accent;
+$('dName').textContent = S.name + ' ' + S.accent; $('dTag').textContent = S.tagline;
+document.title = S.name + ' ' + S.accent + ' – แคตตาล็อก';
+$('foot').innerHTML = `<div class="in"><div><b>${esc(S.name)} ${esc(S.accent)}</b><p>${esc(S.about)}</p></div>
+  <div><b>ช่องทางติดต่อ</b>
+    <p>📞 <a href="tel:${esc(S.phone.replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a></p>
+    ${S.email ? `<p>✉️ <a href="mailto:${esc(S.email)}">${esc(S.email)}</a></p>` : ''}
+    ${lineUrl ? `<p>💬 <a href="${esc(lineUrl)}" target="_blank" rel="noopener">LINE ${esc(S.line)}</a></p>` : `<p>💬 LINE ${esc(S.line)}</p>`}
+    <p>📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(S.address)}" target="_blank" rel="noopener">${esc(S.address)}</a></p></div>
+  <div><b>ข้อมูล</b>${Object.entries(CONFIG.pages).map(([k, v]) => `<p><a href="#${k}">${esc(v.title)}</a></p>`).join('')}</div>
+  <div><b>รับข่าวสารสินค้าใหม่</b><form class="nl-form" id="nlForm"><input type="email" id="nlEmail" placeholder="อีเมลของคุณ" aria-label="อีเมลสำหรับรับข่าวสาร" required><button>สมัคร</button></form>
+    <p id="nlMsg" role="status"></p><p style="font-size:12px;opacity:.8">การสมัครถือว่ายอมรับ<a href="#page-privacy">นโยบายความเป็นส่วนตัว</a> ยกเลิกได้โดยติดต่อร้าน</p></div></div>
+  <div class="cp">© ${new Date().getFullYear()} ${esc(S.name)} ${esc(S.accent)}</div>`;
+if (lineUrl) { $('lineBtn').href = lineUrl; $('lineBtn').style.display = ''; } else $('lineBtn').style.display = 'none';
+}
+renderStatic();
+$('foot').addEventListener('submit', async e => {
+  if (e.target.id !== 'nlForm') return;
+  e.preventDefault();
+  const email = $('nlEmail').value.trim().toLowerCase(), bad = checkEmail(email), msg = $('nlMsg');
+  if (bad) { msg.textContent = bad; return; }
+  const { error } = await sb.from('newsletter_subscribers').insert({ email });
+  // อีเมลซ้ำ (23505) แจ้งว่าสำเร็จเหมือนกัน เพื่อไม่เปิดเผยว่าอีเมลนี้เคยสมัครแล้ว
+  if (error && error.code !== '23505') { msg.textContent = 'สมัครไม่สำเร็จ ลองใหม่อีกครั้ง'; return; }
+  msg.textContent = 'ขอบคุณที่สมัครรับข่าวสาร'; $('nlEmail').value = '';
+});
+addEventListener('scroll', () => $('topBtn').classList.toggle('show', scrollY > 400), { passive: true });
+$('topBtn').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+
+// ---------- ค่าตั้งร้านจากฐานข้อมูล (แก้ได้ที่หน้า ตั้งค่า ในหลังบ้าน) ----------
+async function loadSettings() {
+  const { data } = await sb.from('settings').select('*');
+  if (!data?.length) return;
+  const v = Object.fromEntries(data.map(r => [r.key, r.value]));
+  Object.keys(CONFIG.shop).forEach(k => { if (v[k]) CONFIG.shop[k] = v[k]; });
+  if (+v.loan_rate) INTEREST = L.rate = +v.loan_rate;
+  if (+v.loan_months) { MONTHS = L.months = +v.loan_months; if (!L.monthsOptions.includes(MONTHS)) L.monthsOptions = [...L.monthsOptions, MONTHS].sort((x, y) => x - y); }
+  renderStatic(); route(true);
+}
+
+// ---------- เริ่มทำงาน ----------
+sb.auth.onAuthStateChange((_e, session) => {
+  if (_e === 'PASSWORD_RECOVERY') setTimeout(() => pwDlg.showModal(), 0);
+  user = session?.user ?? null; if (!user) WISH = new Set(); else loadWish(); renderAuth(); route(true);
+  if (user && pending) { const x = pending; pending = null; setTimeout(() => x.checkout ? go('checkout') : openOrder(x.code, x.type), 0); } // ล็อกอินเสร็จ เปิดหน้าจองต่อเลย
+});
+route(true);
+loadProducts();
+loadSettings();
+loadReviews();
+loadStats();
+</script>
+<script>/* ux: สลับธีม / ภาษา / ขนาด */
+(function(){
+var D={},P=[],F=[];`หลุดจำนำ Select – แคตตาล็อก|Pawn Deals Select – Catalog
+หลังบ้าน – หลุดจำนำ Select (Supabase)|Back office – Pawn Deals Select (Supabase)
+หลังบ้าน หลุดจำนำ Select|Pawn Deals Select – Back office
+เข้าสู่ระบบ|Log in
+เข้าสู่ระบบแอดมิน|Admin login
+ออกจากระบบ|Log out
+สมัครสมาชิก|Sign up
+เข้าสู่ระบบ / สมัคร|Log in / Sign up
+ยังไม่มีบัญชี? สมัครสมาชิก|No account? Sign up
+ลืมรหัสผ่าน?|Forgot password?
+อีเมล|Email
+รหัสผ่าน|Password
+รหัสผ่าน (อย่างน้อย 6 ตัว)|Password (min. 6 characters)
+ชื่อ-นามสกุล|Full name
+เบอร์โทร|Phone
+ปิด|Close
+ตกลง|OK
+ยกเลิก|Cancel
+บันทึก|Save
+ลบ|Delete
+แก้ไข|Edit
+ค้นหา|Search
+ค้นหาสินค้า|Search products
+ค้นหาสินค้า เช่น iPhone, กล้อง...|Search products, e.g. iPhone, camera...
+เมนูหมวดสินค้า|Product categories
+หน้าหลัก|Home
+สินค้า|Products
+หมวดหมู่|Categories
+โปรโมชั่น|Promotions
+ข้อมูลร้าน|Shop info
+ติดต่อเรา|Contact us
+เปรียบเทียบ|Compare
+เปรียบเทียบสินค้า|Compare products
+ตะกร้า|Cart
+ตะกร้าสินค้า|Shopping cart
+ตะกร้าว่าง|Your cart is empty
+เพิ่มลงตะกร้า|Add to cart
+อยู่ในตะกร้าแล้ว|In cart
+รายการโปรด|Wishlist
+คำขอของฉัน|My requests
+สั่งซื้อและชำระเงิน|Checkout
+สั่งซื้อสินค้า|Place order
+สินค้าทั้งหมด|All products
+สินค้าลดราคา|Sale items
+สินค้าแนะนำ|Featured
+สินค้ามาใหม่|New arrivals
+สินค้าที่เกี่ยวข้อง|Related products
+ดูทั้งหมด|View all
+ตัวกรอง|Filters
+ลดราคา|On sale
+มาใหม่|New
+ขายแล้ว|Sold
+จอง|Reserve
+ซื้อ|Buy
+ขอผ่อน|Apply for installments
+ผ่อน|Installment
+ผ่อนได้|Installments available
+เงินดาวน์|Down payment
+สเปก|Specs
+เกรดสภาพ|Condition grade
+ประกัน|Warranty
+ตำหนิที่แจ้งไว้|Disclosed defects
+ไม่พบตำหนิ|No defects found
+ปีรถ|Year
+เลขไมล์|Mileage
+กลับไปดูสินค้า|Back to products
+คำนวณค่างวดโดยประมาณ|Estimated installments
+จำนวนงวด|Number of installments
+ดอกเบี้ย|Interest
+ไปเลือกสินค้า|Browse products
+เลือกสินค้าต่อ|Keep shopping
+สรุปรายการ|Summary
+สรุปคำสั่งซื้อ|Order summary
+ยอดสุทธิ|Net total
+ค่าจัดส่ง|Shipping
+ส่วนลด|Discount
+โค้ดส่วนลด|Discount code
+ใช้โค้ด|Apply code
+การจัดส่ง|Delivery
+จัดส่งถึงบ้าน|Home delivery
+รับที่ร้าน|Pick up in store
+ฟรี|Free
+วิธีชำระเงิน|Payment method
+โอนผ่านธนาคาร|Bank transfer
+พร้อมเพย์|PromptPay
+เงินสดที่ร้าน|Cash at store
+แนบสลิป|Attach slip
+แนบหลักฐาน|Attach proof
+แนบสลิปการโอน|Attach transfer slip
+อัปโหลด|Upload
+ส่งคำขอ|Submit request
+ยืนยันคำขอ|Confirm request
+รอร้านติดต่อ|Awaiting shop
+ร้านยืนยันแล้ว|Confirmed by shop
+เสร็จสิ้น|Completed
+จัดส่งแล้ว|Shipped
+ส่งถึงแล้ว|Delivered
+กำลังโหลด...|Loading...
+ไม่พบสินค้านี้ (อาจถูกจองหรือขายแล้ว)|Product not found (it may be reserved or sold)
+ยังไม่มีคำขอ|No requests yet
+รีวิวร้าน|Shop reviews
+รีวิวจากลูกค้า|Customer reviews
+เขียนรีวิว|Write a review
+ส่งรีวิว|Submit review
+ตั้งรหัสผ่านใหม่|Set new password
+บันทึกรหัสผ่าน|Save password
+กลับขึ้นบน|Back to top
+บน|Top
+ก่อนหน้า|Previous
+ถัดไป|Next
+ดูสินค้าทั้งหมด|View all products
+ดูสินค้าลดราคา|View sale items
+ดูรถทั้งหมด|View all cars
+ช้อปเลย|Shop now
+โปรโมชั่นพิเศษ|Special promotion
+ลดราคาพิเศษ|Special discounts
+รถหลุดจำนำ|Pawned cars
+คำถามที่พบบ่อย|FAQ
+เกี่ยวกับเรา|About us
+นโยบายความเป็นส่วนตัว|Privacy policy
+ข้อมูลติดต่อ|Contact info
+โน๊ตบุ๊ค|Laptops
+มือถือ|Phones
+กล้อง|Cameras
+เครื่องมือช่าง|Tools
+นาฬิกา/ทีวี|Watches / TVs
+รถ|Cars
+ไม่เกิน 10,000 บาท|Up to 10,000 THB
+10,000 - 49,999 บาท|10,000 - 49,999 THB
+50,000 บาทขึ้นไป|50,000 THB and up
+สินค้าตรวจสอบแล้ว|Inspected products
+มั่นใจก่อนซื้อ|Buy with confidence
+ราคาสุดคุ้ม|Great prices
+จัดส่งทั่วไทย|Nationwide shipping
+ออร์เดอร์|Orders
+สถานะ|Status
+วันที่|Date
+ลูกค้า|Customer
+ประเภท|Type
+ราคา|Price
+หมวด|Category
+รายละเอียด|Details
+การเงิน|Finance
+รายงาน|Reports
+คูปอง|Coupons
+คูปองส่วนลด|Discount coupons
+ค่างวด|Installments
+ตั้งค่า|Settings
+เพิ่ม / แก้ไขสินค้า|Add / edit product
+บันทึกสินค้า|Save product
+ล้างฟอร์ม|Clear form
+ภาพสินค้า|Product images
+อัปโหลดภาพ|Upload images
+รายการสินค้า|Product list
+คำขอล่าสุด|Recent requests
+การเงิน (เข้า-ออก)|Finance (in / out)
+การเงิน (รายรับ-รายจ่าย)|Finance (income / expenses)
+รายรับ|Income
+รายจ่าย|Expenses
+จำนวนเงิน|Amount
+จำนวนเงิน (บาท)|Amount (THB)
+รหัสสินค้า|Product code
+รหัสสินค้า (ถ้ามี)|Product code (optional)
+ค้นหา รหัส / ชื่อ / หมวด / สเปก|Search code / name / category / specs
+ค้นหา ชื่อ / เบอร์ / รหัสสินค้า|Search name / phone / product code
+ค้นหา ชื่อ / เบอร์โทร|Search name / phone
+ค้นหา รายละเอียด / หมวด / รหัสสินค้า|Search details / category / product code
+เปลี่ยนสถานะ|Change status
+ลบที่เลือก|Delete selected
+ไม่พบรายการ|No items found
+รอตรวจ|Pending review
+แสดง|Shown
+ซ่อน|Hidden
+ตรวจแล้ว|Reviewed
+ไม่ผ่าน|Rejected
+รอดำเนินการ|Pending
+ยืนยันแล้ว|Confirmed
+พร้อมขาย|Available
+จองแล้ว|Reserved
+ปิดการขาย|Closed
+ทุกสถานะ|All statuses
+ทุกหมวด|All categories
+ทุกประเภท|All types
+ชื่อ|Name
+วันที่สมัคร|Joined
+คำขอ|Requests
+ดาวน์โหลดคำขอทั้งหมด (CSV)|Download all requests (CSV)
+บันทึกคูปอง|Save coupon
+โค้ด|Code
+ชนิด|Type
+ค่าลด|Discount value
+ลดเป็นบาท|Fixed amount (THB)
+ลดเป็น %|Percent (%)
+ยอดขั้นต่ำ (บาท)|Minimum spend (THB)
+ขั้นต่ำ|Minimum
+ใช้แล้ว|Used
+ช่วงที่ใช้ได้|Valid period
+กำหนดชำระ|Due date
+รับชำระ|Mark as paid
+ยังไม่มีคูปอง|No coupons yet
+ยังไม่มีค่างวด|No installments yet
+ยังไม่มีลูกค้า|No customers yet
+ยังไม่มีรีวิว|No reviews yet
+รายรับ-รายจ่าย 6 เดือนล่าสุด|Income & expenses, last 6 months
+หมวดรายจ่ายสูงสุด|Top expense categories
+หลักฐานการชำระเงิน|Payment proof
+บันทึกแล้ว|Saved
+กำลังอัปโหลด...|Uploading...
+ยังไม่มีภาพ|No images yet
+ล้างฟอร์ม|Clear form
+หลุดจำนำ|Pawn Deals
+หลุดจำนำ Select|Pawn Deals Select
+– แคตตาล็อก|– Catalog
+รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)|New password (min. 6 characters)
+ประเภทหลักฐาน|Proof type
+จำนวนเงินที่โอน (บาท)|Transferred amount (THB)
+ไฟล์หลักฐาน|Proof file
+หมายเหตุ (ถ้ามี)|Note (optional)
+ไฟล์ jpg / png / webp / pdf ไม่เกิน 5 MB เห็นได้เฉพาะคุณและผู้ดูแลร้าน ควรส่งเฉพาะเอกสารที่ร้านขอ|jpg / png / webp / pdf files up to 5 MB. Only you and the shop admins can see them. Send only documents the shop asks for.
+คะแนน|Rating
+★★★★★ ดีมาก|★★★★★ Excellent
+★★★★ ดี|★★★★ Good
+★★★ พอใช้|★★★ Fair
+★★ ควรปรับปรุง|★★ Needs improvement
+★ แย่|★ Poor
+เล่าประสบการณ์ซื้อสินค้ากับร้าน|Tell us about your experience buying from the shop
+รีวิวจะแสดงพร้อมชื่อของคุณหลังร้านตรวจสอบแล้ว|Your review will appear with your name after the shop approves it
+รีวิวชัด คัดของดี สั่งง่าย ส่งไว ได้ของชัวร์|Clear reviews, selected quality, easy ordering, fast delivery
+ร้านขายของมือสองและรถ ตรวจสภาพก่อนขาย แจ้งตำหนิชัดเจน|A shop for second-hand goods and cars. Every item is inspected before sale and defects are clearly disclosed.
+ที่อยู่ร้าน|Shop address
+สภาพดี ราคาคุ้ม|Good condition, great value
+สั่งซื้อ/จองอย่างไร?|How do I order or reserve?
+สมัครสมาชิกและเข้าสู่ระบบ แล้วกดปุ่ม จอง / ซื้อ / ขอผ่อน ที่หน้าสินค้า ทางร้านจะติดต่อกลับเพื่อยืนยัน การส่งคำขอยังไม่ใช่การซื้อขายที่สมบูรณ์ จนกว่าร้านจะยืนยัน|Sign up and log in, then press Reserve / Buy / Apply for installments on the product page. The shop will contact you to confirm. Submitting a request is not a completed sale until the shop confirms.
+ใครสั่งก่อนได้ก่อนหรือไม่?|Is it first come, first served?
+ร้านพิจารณาตามลำดับคำขอ ใครส่งคำขอก่อนจะได้รับการติดต่อก่อน|The shop handles requests in order. Whoever submits a request first is contacted first.
+เกรดสภาพ A / B หมายถึงอะไร?|What do condition grades A / B mean?
+เกรด A คือสภาพดีมาก แทบไม่พบตำหนิ เกรด B คือมีรอยใช้งานหรือตำหนิเล็กน้อย ซึ่งแจ้งไว้ในหน้าสินค้าทุกชิ้น|Grade A is very good condition with almost no defects. Grade B has light wear or minor defects, which are listed on each product page.
+มีประกันหรือไม่?|Is there a warranty?
+ระยะประกันแตกต่างตามสินค้า ดูที่หน้ารายละเอียดสินค้าแต่ละรายการ สินค้าที่ระบุว่า "ขายตามสภาพ" ไม่มีประกัน|Warranty periods vary by product; see each product page. Items marked "sold as is" have no warranty.
+ผ่อนชำระได้หรือไม่?|Can I pay in installments?
+สินค้าที่มีเงินดาวน์ระบุไว้สามารถขอผ่อนได้ ตัวคำนวณค่างวดในหน้าสินค้าเป็นเพียงการประมาณ เงื่อนไขจริงขึ้นกับการพิจารณาของร้าน|Products with a stated down payment can be bought in installments. The calculator on the product page is only an estimate; actual terms are decided by the shop.
+จัดส่งอย่างไร?|How is delivery handled?
+สอบถามค่าจัดส่งและวิธีรับสินค้าได้ที่ช่องทางติดต่อของร้าน (ข้อความนี้เป็นตัวอย่าง กรุณาแก้ให้ตรงกับบริการจริง)|Ask about shipping fees and pickup through the shop's contact channels. (Sample text; please edit to match the real service.)
+สินค้าทุกชิ้นผ่านการตรวจสภาพก่อนขาย และแจ้งตำหนิตามจริงในหน้าสินค้า เพื่อให้คุณตัดสินใจได้อย่างมั่นใจ|Every item is inspected before sale, and defects are disclosed honestly on the product page so you can decide with confidence.
+หากต้องการดูสินค้าจริงหรือสอบถามเพิ่มเติม ติดต่อได้ที่ส่วนท้ายของเว็บไซต์|To see an item in person or ask more, use the contact details at the bottom of the site.
+ปรับปรุงล่าสุด: ธันวาคม 2569 (ตัวอย่าง ควรให้ผู้เชี่ยวชาญด้านกฎหมายตรวจสอบก่อนใช้งานจริง)|Last updated: December 2026 (sample; have a legal professional review before real use)
+ข้อมูลที่เก็บ|Data we collect
+เมื่อสมัครสมาชิก เราเก็บอีเมล ชื่อ-นามสกุล และเบอร์โทร และเก็บประวัติคำขอจอง/ซื้อ/ผ่อนของคุณ เมื่อสั่งซื้อ เราเก็บที่อยู่จัดส่งและข้อมูลใบกำกับภาษีที่คุณกรอก|When you sign up we store your email, full name and phone number, plus your reservation / purchase / installment request history. When you order, we store the delivery address and tax invoice details you enter.
+หลักฐานการชำระเงินและเอกสาร|Payment proof and documents
+หากคุณแนบสลิปหรือเอกสารประกอบการผ่อน (เช่น สำเนาบัตรประชาชน) ไฟล์จะเก็บในที่เก็บส่วนตัว เห็นได้เฉพาะคุณและผู้ดูแลร้าน ใช้เพื่อตรวจสอบการชำระเงินและพิจารณาคำขอเท่านั้น|If you attach a slip or installment documents (e.g. an ID card copy), the files are kept in private storage visible only to you and the shop admins, and used only to verify payment and review your request.
+วัตถุประสงค์|Purpose
+ใช้เพื่อยืนยันตัวตน ติดต่อกลับเกี่ยวกับคำขอ และดำเนินการซื้อขาย เราไม่ขายข้อมูลของคุณให้บุคคลอื่น|Used to verify your identity, follow up on requests and complete sales. We do not sell your data to others.
+การจัดเก็บ|Storage
+ข้อมูลเก็บไว้บนระบบฐานข้อมูลของผู้ให้บริการคลาวด์ (Supabase) โดยจำกัดสิทธิ์ให้เห็นเฉพาะเจ้าของข้อมูลและผู้ดูแลร้าน|Data is stored in a cloud database (Supabase) with access limited to the data owner and shop admins.
+สิทธิ์ของคุณ|Your rights
+คุณขอดู แก้ไข หรือลบข้อมูลส่วนบุคคลได้ โดยติดต่อร้านตามช่องทางท้ายเว็บไซต์|You may request to view, correct or delete your personal data by contacting the shop via the channels at the bottom of the site.
+ระยะเวลาเก็บข้อมูล|Retention period
+เก็บตราบเท่าที่บัญชียังใช้งานอยู่ หรือเท่าที่จำเป็นตามกฎหมาย|Kept while your account is active, or as long as required by law.
+สินค้าคัดพิเศษ|Specially selected
+สินค้าคุณภาพ ราคาสุดคุ้ม|Quality products at great prices
+โทรศัพท์ • กล้อง • โน๊ตบุ๊ค • รถยนต์ และอื่นๆ อีกมากมาย|Phones • Cameras • Laptops • Cars and much more
+สภาพดี ราคาลดแรง|Good condition, big discounts
+รวมสินค้าที่ลดราคาไว้ในที่เดียว|All discounted items in one place
+รถสภาพดี|Cars in good condition
+ราคาคุ้ม ตรวจสภาพก่อนส่งมอบ|Great value, inspected before handover
+มอเตอร์ไซค์ รถเก๋ง กระบะ พร้อมเล่มโอน|Motorcycles, sedans, pickups, with transfer papers
+คุ้มค่าทุกการใช้งาน|Worth it for every use
+บริการเป็นกันเอง|Friendly service
+ดูแลตั้งแต่ต้นจนจบ|Looked after from start to finish
+รวดเร็ว ปลอดภัย|Fast and safe
+ติดต่อได้หลายช่องทาง|Many ways to reach us
+พร้อมให้บริการ|Ready to help
+จองสินค้า|Reserve product
+ซื้อสินค้า|Buy product
+ไม่พบ|None found
+โหลดข้อมูลไม่สำเร็จ|Could not load data
+สภาพ|Condition
+ทุกชิ้นมีรูป สภาพ ตำหนิที่แจ้งไว้ และประกัน ดูเองได้ก่อนทักถาม|Every item has photos, condition, disclosed defects and warranty, so you can check before you ask
+ของมือสองและรถ ดูครบในลิงก์เดียว|Second-hand goods and cars, all in one link
+ตัวกรอง|Filters
+% ต่อปี (ตัวเลขสมมติ ไม่ใช่ข้อเสนอจริง)|% per year (hypothetical figure, not a real offer)
+จำนวน 1 (สินค้าชิ้นเดียว)|Quantity 1 (single item)
+ลบออกจากตะกร้า|Remove from cart
+ค่าจัดส่งคำนวณในขั้นตอนถัดไป|Shipping is calculated in the next step
+ไฟล์ที่เลือก|Selected file
+เข้าสู่ระบบเพื่อสั่งซื้อ|Log in to order
+ไม่มีสินค้าในตะกร้า (หรือสินค้าไม่พร้อมขายแล้ว)|No items in your cart (or the items are no longer available)
+เลือกสินค้า|Choose products
+สลิปการโอน|Transfer slip
+ยอดที่ต้องโอน (บาท)|Amount to transfer (THB)
+ต้องโอนให้ตรงกับยอดนี้เป๊ะ · jpg / png / webp / pdf ไม่เกิน 5 MB|Transfer exactly this amount · jpg / png / webp / pdf up to 5 MB
+ชื่อ-นามสกุลผู้รับ|Recipient full name
+เบอร์โทรผู้รับ|Recipient phone
+ที่อยู่ (บ้านเลขที่ ถนน ตำบล/แขวง)|Address (house no., street, subdistrict)
+อำเภอ/เขต|District
+จังหวัด|Province
+รหัสไปรษณีย์|Postal code
+รับสินค้าที่|Pick up at
+ใบเสร็จรับเงิน / ใบกำกับภาษี|Receipt / tax invoice
+ไม่ขอใบกำกับภาษี|No tax invoice
+ขอใบกำกับภาษี|Request tax invoice
+ชื่อ-นามสกุล / ชื่อบริษัท|Full name / company name
+เลขประจำตัวผู้เสียภาษี 13 หลัก|13-digit tax ID
+ที่อยู่ตามใบกำกับภาษี|Tax invoice address
+อีเมลรับเอกสาร (ถ้ามี)|Email for documents (optional)
+บัตรเครดิต/เดบิต|Credit / debit card
+เร็วๆ นี้|coming soon
+เฉพาะรับที่ร้าน|pick-up only
+ชำระเงินสดเมื่อรับสินค้าที่ร้าน หลังร้านยืนยันคำสั่งซื้อ ไม่ต้องแนบสลิป|Pay cash when you collect at the store, after the shop confirms the order. No slip needed.
+สอบถามเลขพร้อมเพย์ที่ร้าน|Ask the shop for the PromptPay number
+สอบถามบัญชีรับโอนที่ร้าน|Ask the shop for the bank account
+หลังกดสั่งซื้อ ร้านจะตรวจสอบและยืนยันสินค้า|After you order, the shop will check and confirm the items.
+โอนเงินแล้วแนบสลิปด้านล่าง ร้านจะตรวจสอบสลิปและยืนยันสินค้า|Transfer the money and attach the slip below. The shop will check the slip and confirm the items.
+เลขที่|no.
+ชื่อบัญชี|account name
+กรอกที่อยู่จัดส่งให้ครบ|Please complete the delivery address
+กรอกข้อมูลใบกำกับภาษีให้ครบ (เลขผู้เสียภาษี 13 หลัก)|Please complete the tax invoice details (13-digit tax ID)
+กรุณาแนบสลิปการโอน|Please attach the transfer slip
+สลิปรองรับเฉพาะ jpg / png / webp / pdf|Slips must be jpg / png / webp / pdf
+ไฟล์สลิปใหญ่เกิน 5 MB|Slip file is larger than 5 MB
+กรอกจำนวนเงินที่โอน|Enter the transferred amount
+เงินสดใช้ได้เฉพาะรับที่ร้าน|Cash is only available for in-store pickup
+สั่งซื้อแล้ว ร้านจะตรวจสอบและติดต่อกลับ เมื่อร้านยืนยัน นำเงินสดมาชำระตอนรับสินค้าที่ร้าน|Order placed. The shop will review and contact you. Once confirmed, bring cash when you collect at the store.
+สั่งซื้อแล้ว แต่แนบสลิปไม่สำเร็จ กรุณากดที่ชุดคำสั่งซื้อด้านล่าง|Order placed, but the slip upload failed. Please use the order below to attach it again.
+สั่งซื้อและแนบสลิปแล้ว ร้านจะตรวจสอบสลิปและติดต่อกลับ|Order placed and slip attached. The shop will check the slip and contact you.
+เข้าสู่ระบบเพื่อดูรายการโปรด|Log in to view your wishlist
+ยังไม่มีรายการ กดรูปหัวใจที่สินค้าเพื่อบันทึก|Nothing here yet. Tap the heart on a product to save it.
+เข้าสู่ระบบเพื่อดูคำขอของคุณ|Log in to see your requests
+บันทึกเบอร์|Save number
+สลิปโอนเงิน|Transfer slip
+สำเนาบัตรประชาชน|ID card copy
+เอกสารรายได้|Income documents
+อื่นๆ|Other
+กำลังเตรียมสินค้า|Preparing your order
+รอร้านตรวจ|Awaiting shop review
+แสดงแล้ว|Published
+ซ่อนอยู่|Hidden
+รีวิวแล้ว|Reviewed
+ร้านยืนยัน|Shop confirmed
+เลขพัสดุ|Tracking no.
+บัญชีรับโอน|Bank account
+สอบถามบัญชีรับโอนได้ที่ร้าน|Ask the shop for bank account details
+โอนหลังร้านยืนยันคำขอ แล้วกด|Transfer after the shop confirms your request, then press
+แนบสลิป/แนบหลักฐาน|Attach slip / proof
+ยอดสลิปต้องตรงกับยอดที่ต้องชำระ หรือข้อมูลไม่ถูกต้อง|The slip amount must match the amount due, or the data is invalid
+มีสลิปที่ใช้งานอยู่แล้ว กรุณาลบใบเดิมก่อน|An active slip already exists. Please delete the old one first.
+บันทึกไม่สำเร็จ|Could not save
+กรุณาเลือกไฟล์|Please choose a file
+รองรับเฉพาะ jpg / png / webp / pdf|Only jpg / png / webp / pdf are supported
+ไฟล์ใหญ่เกิน 5 MB|File is larger than 5 MB
+อัปโหลดไม่สำเร็จ|Upload failed
+กรุณาเขียนรีวิว|Please write a review
+ส่งไม่สำเร็จ|Could not send
+ขอบคุณสำหรับรีวิว ร้านจะตรวจสอบก่อนแสดงบนหน้าแรก|Thanks for your review. The shop will check it before showing it on the home page.
+เข้าสู่ระบบเพื่อบันทึกรายการโปรด|Log in to save to your wishlist
+คุณไม่มีรายการเปรียบเทียบ ติ๊ก “เปรียบเทียบ” ที่สินค้าอย่างน้อย 2 รายการก่อน|Nothing to compare yet. Tick “Compare” on at least 2 products first.
+เลือกสินค้าเพิ่ม|Choose more products
+แนะนำ|Featured
+ผ่อนได้|Installments available
+หมวดสินค้า|Product categories
+เกรด|Grade
+ช่วงราคา|Price range
+ทุกราคา|Any price
+ตัวเลือก|Options
+ล้างตัวกรอง|Clear filters
+เลือกแล้ว|Selected
+ล้าง|Clear
+ค่างวดประมาณ|Estimated installment
+ลบหลักฐานนี้?|Delete this proof?
+ลบไม่สำเร็จ|Could not delete
+ยกเลิกคำขอนี้?|Cancel this request?
+ยกเลิกไม่สำเร็จ|Could not cancel
+ไม่พบสินค้า|No products found
+ไม่พบสินค้าที่ค้นหา ลองคำอื่น|No products match your search. Try other words.
+ออก|Log out
+มีบัญชีแล้ว? เข้าสู่ระบบ|Have an account? Log in
+กรอกอีเมลก่อน แล้วกด|Enter your email first, then press
+ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลแล้ว (ถ้าอีเมลนี้มีบัญชี)|A password reset link has been sent to your email (if this email has an account).
+รหัสผ่านต้องมีอย่างน้อย 6 ตัว|Password must be at least 6 characters
+เปลี่ยนรหัสผ่านแล้ว|Password changed
+รูปแบบอีเมลไม่ถูกต้อง|Invalid email format
+ไม่รับอีเมลชั่วคราว กรุณาใช้อีเมลจริง|Temporary emails are not accepted. Please use a real email.
+อีเมลนี้สมัครไว้แล้ว กรุณาเข้าสู่ระบบ|This email is already registered. Please log in.
+สมัครสมาชิกแล้ว ถ้าระบบส่งอีเมลยืนยัน กรุณายืนยันก่อนเข้าสู่ระบบ|Signed up. If a confirmation email was sent, please confirm it before logging in.
+ราคาขาย|Selling price
+ส่งคำขอไม่สำเร็จ|Could not send request
+ส่งคำขอแล้ว ทางร้านจะติดต่อกลับครับ|Request sent. The shop will contact you.
+ช่องทางติดต่อ|Contact channels
+ข้อมูล|Information
+รับข่าวสารสินค้าใหม่|Get news about new products
+อีเมลของคุณ|Your email
+อีเมลสำหรับรับข่าวสาร|Email for newsletter
+สมัคร|Subscribe
+สมัครไม่สำเร็จ ลองใหม่อีกครั้ง|Subscription failed. Please try again.
+ขอบคุณที่สมัครรับข่าวสาร|Thanks for subscribing
+ขายตามสภาพ|sold as is
+ไม่มีประกัน|no warranty
+ป้ายกำกับ เช่น ด้านหน้า / ด้านข้าง / จุดตำหนิ (ใช้กับทุกไฟล์ที่เลือก)|Label, e.g. front / side / defect (applies to all selected files)
+รหัส|Code
+CSV ที่เลือก|CSV (selected)
+เช่น NB-001|e.g. NB-001
+รีวิวใหม่เป็น|New reviews start as
+เปลี่ยนเป็น|change to
+เพื่อขึ้นหน้าแรกพร้อมชื่อลูกค้า|to show them on the home page with the customer name
+รีวิว|Review
+เช่น NEW100|e.g. NEW100
+ใช้ได้กี่ครั้ง (ว่าง = ไม่จำกัด)|Max uses (empty = unlimited)
+เริ่มใช้ได้ (ว่าง = ทันที)|Starts (empty = immediately)
+สิ้นสุด (ว่าง = ไม่จำกัด)|Ends (empty = no limit)
+งวดที่เกินกำหนดจะขึ้นสีแดง กด|Overdue installments turn red. Press
+เมื่อได้รับเงินแล้ว|when the money is received
+งวด|Installment
+ยอด|Amount
+ขายสินค้า|Product sales
+ค่างวดผ่อน|Installment payments
+ดอกเบี้ย/ค่าธรรมเนียม|Interest / fees
+ซื้อ/รับจำนำสินค้า|Buying / pawning goods
+ค่าขนส่ง|Transport costs
+ค่าเช่า|Rent
+เงินเดือน|Salaries
+ค่าโฆษณา|Advertising
+ชื่อร้าน|Shop name
+ชื่อต่อท้าย|Name suffix
+สโลแกน|Slogan
+คำอธิบายร้าน|Shop description
+ที่อยู่|Address
+อีเมลร้าน|Shop email
+ธนาคารรับโอน|Receiving bank
+เลขที่บัญชี|Account number
+เลขพร้อมเพย์|PromptPay number
+ค่าจัดส่ง (บาท เว้นว่าง = ฟรี)|Shipping fee (THB, empty = free)
+ดอกเบี้ยต่อปี (เช่น 0.07)|Annual interest (e.g. 0.07)
+งวดเริ่มต้น (เดือน)|Default installments (months)
+แสดงยอดขายในการ์ดหน้าร้าน (on = เปิด, off = ปิด)|Show sales count on storefront cards (on = show, off = hide)
+ชื่อสินค้า|Product name
+ราคาเดิม|Original price
+ตำหนิ|Defects
+ไม่พบโปรไฟล์ของบัญชีนี้|No profile found for this account
+บัญชีนี้ยังไม่ได้ตั้งเป็นแอดมิน|This account is not set up as an admin
+เช็กสิทธิ์ไม่สำเร็จ|Could not verify permissions
+เลือกหมวด|Choose category
+สินค้าแนะนำ (แสดงหน้าแรก)|Featured (show on home page)
+กรุณากรอกรหัส ชื่อสินค้า และราคาขาย|Please enter the code, product name and selling price
+ลบสินค้า|Delete product
+ที่อยู่/หลักฐาน|Address / proof
+ปิดการขาย|Close sale
+ปิดการขาย? สถานะจะเป็นเสร็จสิ้น สินค้าเป็นขายแล้ว และลงรายรับในหน้าการเงิน|Close this sale? The status becomes Completed, the product becomes Sold, and income is recorded on the Finance page.
+ลบคำขอนี้?|Delete this request?
+คำขอทั้งหมด|All requests
+ยืนยัน/เสร็จสิ้น|Confirmed / completed
+สินค้าพร้อมขาย|Products available
+มูลค่าที่ยืนยัน (บาท)|Confirmed value (THB)
+จำนวน|Count
+มูลค่า (บาท)|Value (THB)
+ไม่มีข้อมูล|No data
+รายเดือน (ไม่รวมที่ยกเลิก)|Monthly (excluding cancelled)
+ตามประเภท|By type
+สินค้ายอดนิยม|Popular products
+เบอร์|Phone
+กรุณากรอกวันที่ และจำนวนเงินที่มากกว่า 0|Please enter a date and an amount greater than 0
+ไม่พบรหัสสินค้านี้ในระบบ|This product code was not found
+ลบรายการนี้?|Delete this entry?
+บันทึกการแก้ไข|Save changes
+ยังไม่มีข้อมูลการเงิน: รัน supabase_finance.sql ก่อน|No finance data yet: run supabase_finance.sql first
+รายรับเดือนนี้|Income this month
+รายจ่ายเดือนนี้|Expenses this month
+เงินสุทธิเดือนนี้|Net this month
+รายรับทั้งหมด|Total income
+รายจ่ายทั้งหมด|Total expenses
+เงินสุทธิทั้งหมด|Total net
+รายจ่าย (เลื่อนเมาส์ดูจำนวนเงิน)|Expenses (hover to see amounts)
+ยังไม่มีรายจ่าย|No expenses yet
+ยังไม่มีตาราง settings: รัน supabase_admin.sql ก่อน|No settings table yet: run supabase_admin.sql first
+บันทึกแล้ว (รีเฟรชหน้าแคตตาล็อกเพื่อดูผล)|Saved (refresh the catalog page to see the result)
+รับชำระค่างวดงวดนี้?|Mark this installment as paid?
+ไม่จำกัด|Unlimited
+ทันที|Immediately
+แก้|Edit
+ปิดใช้งาน|Disable
+เปิดใช้งาน|Enable
+กรอกโค้ดและค่าลดให้ถูกต้อง (เปอร์เซ็นต์ไม่เกิน 100)|Enter a valid code and discount (percent up to 100)
+เวลาสิ้นสุดต้องหลังเวลาเริ่ม|End time must be after start time
+มีโค้ดนี้แล้ว|This code already exists
+ลบคูปองนี้?|Delete this coupon?
+ชุดคำสั่งซื้อ|Order set
+ขนส่ง|Carrier
+บันทึกจัดส่ง|Save shipping
+เตรียมสินค้า|Preparing
+ลูกค้ายังไม่ได้แนบหลักฐาน|The customer has not attached any proof yet
+เปิดไฟล์|Open file
+เปิดไฟล์ไม่ได้|Cannot open file
+ลบหลักฐานนี้ถาวร?|Permanently delete this proof?
+เหตุผลที่ไม่ผ่าน (ลูกค้าจะเห็น)|Reason for rejection (visible to the customer)
+กรุณาเลือกไฟล์ภาพ|Please choose an image file
+ใหญ่เกิน 1 MB|is larger than 1 MB
+ลบภาพนี้?|Delete this image?
+ที่อยู่|Address
+เปรียบเทียบได้สูงสุด|Compare up to
+#แสดง {1} จาก {2} รายการ|Showing {1} of {2} items
+#หน้า {1}/{2} ({3} รายการ)|Page {1}/{2} ({3} items)
+#เลือก {1} รายการ|{1} selected
+#ลบ {1} รายการ? กู้คืนไม่ได้|Delete {1} items? This cannot be undone.
+#ลบสินค้า {1} ?|Delete product {1}?
+#พบ {1} คน|{1} found
+#คิวที่ {1}|Queue no. {1}
+#ชุดคำสั่งซื้อ #{1}|Order set #{1}
+#ลด {1}%|{1}% off
+#⭐ {1} ({2} รีวิว)|⭐ {1} ({2} reviews)
+#{1} รีวิว|{1} reviews
+#ขายแล้ว {1} ชิ้นในหมวด{2}|{1} sold in {2}
+#เลือกแล้ว {1} รายการ|{1} selected
+#มี {1} รายการที่ไม่พร้อมขายแล้ว (ถูกจองหรือขายไปแล้ว)|{1} items are no longer available (reserved or sold)
+#ดูผลทั้งหมด ({1}) →|View all results ({1}) →
+#เปรียบเทียบได้สูงสุด {1} รายการ|You can compare up to {1} items
+#หมายถึง {1} หรือไม่? กรุณาแก้ไขอีเมล|Did you mean {1}? Please correct the email.
+#ส่วนลด ({1})|Discount ({1})
+#ราคาขาย {1}|Selling price {1}
+#เงินดาวน์ {1} · ผ่อน {2} เดือน|Down payment {1} · {2} months installment
+#ค่างวดโดยประมาณ {1}/เดือน (ตัวเลขสมมติ)|Estimated installment {1}/month (hypothetical)
+#ค่างวดประมาณ {1} / เดือน|Estimated installment {1} / month
+#ลดสูงสุด {1}%|Up to {1}% off
+#เกรด {1}|Grade {1}
+#ใหญ่เกิน 1 MB|is larger than 1 MB
+#{1} ใหญ่เกิน 1 MB|{1} is larger than 1 MB
+#กรุณาเข้าสู่ระบบเพื่อ{1}|Please log in to {1}
+#รับสินค้าที่ {1}|Pick up at {1}
+#พร้อมเพย์: {1}|PromptPay: {1}
+#{1} เลขที่ {2} ชื่อบัญชี {3}|{1} no. {2} account name {3}
+#โหลดไม่สำเร็จ: {1}|Could not load: {1}
+#โหลดข้อมูลไม่สำเร็จ: {1}|Could not load data: {1}
+#บันทึกไม่สำเร็จ: {1}|Could not save: {1}
+#ลบไม่สำเร็จ: {1}|Could not delete: {1}
+#ยกเลิกไม่สำเร็จ: {1}|Could not cancel: {1}
+#อัปโหลดไม่สำเร็จ: {1}|Upload failed: {1}
+#ส่งไม่สำเร็จ: {1}|Could not send: {1}
+#ส่งคำขอไม่สำเร็จ: {1}|Could not send request: {1}
+#เช็กสิทธิ์ไม่สำเร็จ: {1}|Could not verify permissions: {1}
+#แนบสลิป: ชุดคำสั่งซื้อ #{1}|Attach slip: order set #{1}
+#แนบหลักฐาน: {1}|Attach proof: {1}
+#ไฟล์ที่เลือก: {1}|Selected file: {1}
+#ใบกำกับภาษี: {1}|Tax invoice: {1}
+#{1} — ไม่พร้อมขายแล้ว|{1} — no longer available
+#{1} ({2} รายการ)|{1} ({2} items)
+#{1} (ถ้ายังไม่เคยรัน {2} ให้รันก่อน)|{1} (if you have not run {2} yet, run it first)
+#(ถ้ายังไม่เคยรัน {1} ให้รันก่อน)|(if you have not run {1} yet, run it first)
+#(ถ้ายังไม่เคยรัน {1} / {2} ให้รันก่อน)|(if you have not run {1} / {2} yet, run them first)
+#รับชำระ {1}|Mark {1} as paid
+#งวดที่ {1}|Installment {1}
+#{1} บาท (ค่าส่ง {2}|{1} THB (shipping {2}
+#ลด {1}%|{1}% off
+~บาท|THB
+~เดือน ราคา|mo., price
+~เดือน|mo.
+~กม.|km
+~ผ่อน ดาวน์|installment, down payment
+~ค่าจัดส่ง|shipping
+~ค่าส่ง|shipping
+~รวม|Total
+~ส่วนลด|discount
+~โค้ด|code
+~เลขที่|no.
+~ชื่อบัญชี|account name
+~ยอดสลิป|slip amount
+~ต้องชำระ|amount due
+~ตรงกัน|match
+~ไม่ตรง ต่าง|mismatch, difference
+~ยังไม่มีสลิป|no slip yet
+~ชำระ:|Payment:
+~โอนธนาคาร|bank transfer
+~เงินสดที่ร้าน|cash at store
+~พร้อมเพย์|PromptPay
+~รับที่ร้าน|pick up in store
+~ใบกำกับภาษี|tax invoice
+~ชิ้นในหมวด|sold in category`.split('\n').forEach(function(l){var c=l[0],i=l.indexOf('|');if(i<1)return;
+ if(c==='#'){var th=l.slice(1,i);P.push([th,new RegExp('^'+th.split(/\{\d\}/g).map(function(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('(.+?)')+'$'),l.slice(i+1)])}
+ else if(c==='~')F.push([l.slice(1,i),l.slice(i+1)]);else D[l.slice(0,i)]=l.slice(i+1)});
+P.sort(function(a,b){return b[0].length-a[0].length});F.sort(function(a,b){return b[0].length-a[0].length});
+var S={};try{S=JSON.parse(localStorage.getItem('ux')||'{}')}catch(e){}
+var root=document.documentElement,mq=matchMedia('(prefers-color-scheme:dark)'),T0=document.title;
+function save(){try{localStorage.setItem('ux',JSON.stringify(S))}catch(e){}}
+function theme(){root.dataset.theme=S.theme==='light'||S.theme==='dark'?S.theme:(mq.matches?'dark':'light')}
+function one(t){var e=D[t],m,i;if(e!=null)return e;
+ if(m=t.match(/^([\d,.]+) บาท$/))return m[1]+' THB';
+ if(m=t.match(/^([\d,.]+) เดือน$/))return m[1]+' mo.';
+ if(m=t.match(/^(\d+) รายการ$/))return m[1]+' items';
+ for(i=0;i<P.length;i++){if(m=t.match(P[i][1]))return P[i][2].replace(/\{(\d)\}/g,function(_,n){return tr(m[n])})}
+ if((m=t.match(/^(.+?)\s*\((\d+)\)$/))&&D[m[1]])return D[m[1]]+' ('+m[2]+')';
+ return null}
+function frag(t){var o=t,c=0;F.forEach(function(f){if(o.indexOf(f[0])>=0){o=o.split(f[0]).join(' '+f[1]+' ');c=1}});
+ return c?o.replace(/\s+/g,' ').replace(/\s+([,.:;)!?%])/g,'$1').replace(/\/\s+(mo\.)/g,'/$1').replace(/\(\s+/g,'(').trim():null}
+function tr(s){s=String(s);var t=s.trim();if(!t)return s;var r=one(t),m;
+ if(r==null){m=t.match(/^([^\u0e00-\u0e7f\w]*)(.*?)([^\u0e00-\u0e7f\w)%]*)$/);
+  if(m&&m[2]&&m[2]!==t){r=one(m[2]);if(r!=null)r=m[1]+r+m[3]}}
+ if(r==null)r=frag(t);
+ return r==null?s:s.replace(t,function(){return r})}
+['alert','confirm','prompt'].forEach(function(k){var f=window[k];window[k]=function(){var a=[].slice.call(arguments);if(S.lang==='en'&&typeof a[0]==='string')a[0]=tr(a[0]);return f.apply(window,a)}});
+var AT=['placeholder','aria-label','title'];
+function txt(n){var p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)||(p.closest&&p.closest('.ux')))return;
+ if(S.lang==='en'){if(n.__en!==undefined&&n.data===n.__en)return;var o=n.data,e=tr(o);n.__th=o;n.__en=e;if(e!==o)n.data=e}
+ else if(n.__en!==undefined){if(n.data===n.__en)n.data=n.__th;n.__en=undefined}}
+function att(el){if(el.closest&&el.closest('.ux'))return;
+ AT.forEach(function(a){var v=el.getAttribute(a);if(v==null)return;var k='__'+a,r=el[k];
+  if(S.lang==='en'){if(r&&v===r[1])return;var e=tr(v);el[k]=[v,e];if(e!==v)el.setAttribute(a,e)}
+  else if(r){if(v===r[1])el.setAttribute(a,r[0]);el[k]=null}})}
+function walk(r){if(r.nodeType===3)return txt(r);if(r.nodeType!==1)return;att(r);
+ var w=document.createTreeWalker(r,5),n;while(n=w.nextNode())n.nodeType===3?txt(n):att(n)}
+var mo=new MutationObserver(function(rs){if(S.lang!=='en')return;mo.disconnect();
+ rs.forEach(function(r){if(r.type==='childList')r.addedNodes.forEach(walk);else if(r.type==='characterData')txt(r.target);else att(r.target)});go()});
+function go(){mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT})}
+function lang(){root.lang=S.lang==='en'?'en':'th';document.title=S.lang==='en'&&D[T0]?D[T0]:T0;mo.disconnect();walk(document.body);go()}
+var w=document.createElement('div');w.className='ux';
+function row(l,k,o){return '<div class="ux-r"><p class="ux-l">'+l+'</p><div class="ux-o">'+o.map(function(x){return '<button type="button" data-k="'+k+'" data-v="'+x[0]+'" aria-label="'+x[2]+'">'+x[1]+'</button>'}).join('')+'</div></div>'}
+w.innerHTML='<button type="button" class="ux-b" aria-expanded="false" aria-label="ตั้งค่าการแสดงผล / Display settings">⚙</button><div class="ux-p" hidden role="group" aria-label="Display settings">'
+ +row('ธีม · Theme','theme',[['auto','Auto','Auto'],['light','☀','สว่าง / Light'],['dark','☾','มืด / Dark']])
+ +row('ภาษา · Language','lang',[['th','ไทย','ไทย'],['en','EN','English']])
+ +row('ขนาด · Size','size',[['s','A−','เล็ก / Small'],['m','A','ปกติ / Normal'],['l','A+','ใหญ่ / Large']])+'</div>';
+document.body.appendChild(w);
+var b=w.querySelector('.ux-b'),p=w.querySelector('.ux-p');
+function mark(){w.querySelectorAll('.ux-o button').forEach(function(x){var k=x.dataset.k,cur=S[k]||(k==='theme'?'auto':k==='lang'?'th':'m');x.setAttribute('aria-pressed',String(cur===x.dataset.v))})}
+b.onclick=function(){p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))};
+document.addEventListener('click',function(e){if(!w.contains(e.target)){p.hidden=true;b.setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!p.hidden){p.hidden=true;b.setAttribute('aria-expanded','false');b.focus()}});
+p.onclick=function(e){var x=e.target.closest('button');if(!x)return;var k=x.dataset.k;S[k]=x.dataset.v;save();
+ if(k==='theme')theme();else if(k==='size')root.dataset.size=S.size;else{lang();location.reload();return}mark()};
+mq.addEventListener&&mq.addEventListener('change',theme);
+theme();root.dataset.size=S.size||'m';mark();if(S.lang==='en')lang();
+})();</script>
+</body>
+</html>
