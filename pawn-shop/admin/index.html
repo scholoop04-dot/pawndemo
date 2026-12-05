@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หลังบ้าน – หลุดจำนำ Select (Supabase)</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#f5f5f5;color:#222}
+  header{background:#1e293b;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  main{padding:20px;max-width:1200px;margin:auto}
+  section{background:#fff;border-radius:10px;padding:16px;margin-bottom:20px;box-shadow:0 1px 3px #0002}
+  table{width:100%;border-collapse:collapse;font-size:.92em}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid #e5e5e5;vertical-align:top}
+  button{padding:6px 10px;border:0;border-radius:6px;background:#0f766e;color:#fff;cursor:pointer}
+  button.ghost{background:#e2e8f0;color:#222}
+  button.danger{background:#b91c1c}
+  input,select{padding:7px;border:1px solid #ccc;border-radius:6px;margin:3px 0;box-sizing:border-box;width:100%}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .msg{color:#b91c1c;min-height:1.2em;font-size:.9em}
+  .muted{color:#555;font-size:.9em}
+  .center{max-width:360px;margin:60px auto}
+  .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .thumbs figure{margin:0;width:110px;font-size:.8em}
+  .thumbs img,.thumb{width:110px;height:80px;object-fit:cover;border-radius:6px;background:#e2e8f0}
+  .thumb{width:44px;height:34px;vertical-align:middle;margin-right:6px}
+  .shell{display:flex;gap:16px;align-items:flex-start}.pages{flex:1;min-width:0}
+  #nav{width:200px;flex:none;background:#fff;border-radius:10px;padding:8px;position:sticky;top:12px;box-shadow:0 1px 3px #0002}
+  #nav button{display:block;width:100%;text-align:left;background:transparent;color:#222;padding:10px 12px;margin:2px 0}
+  #nav button.on{background:#1e293b;color:#fff}#navBtn{display:none}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+  .card{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 3px #0002}.card b{font-size:24px;display:block}
+  .tool{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .st{border-radius:99px;padding:4px 10px;width:auto;border:0;font-weight:500}
+  .st-pending{background:#fef3c7;color:#92400e}.st-confirmed{background:#dbeafe;color:#1e40af}
+  .st-completed{background:#dcfce7;color:#166534}.st-cancelled{background:#fee2e2;color:#991b1b}
+  @media(max-width:800px){.shell{flex-wrap:wrap}#nav{display:none;width:100%;position:static}#nav.open{display:block}#navBtn{display:inline-block}}
+  .tw{max-height:70vh;overflow:auto}.tw th{position:sticky;top:0;background:#fff;z-index:1}.num{text-align:right}
+  #orderRows.dim{opacity:.45;transition:opacity .15s}.tool select{width:auto}
+  td input[type=checkbox],th input[type=checkbox]{width:auto}
+  .chart{display:flex;gap:12px;align-items:flex-end;height:180px}
+  .col{flex:1;text-align:center;font-size:12px;display:flex;flex-direction:column;height:100%}
+  .bars{flex:1;display:flex;gap:4px;align-items:flex-end;justify-content:center}
+  .b{display:block;width:40%;max-width:36px;border-radius:4px 4px 0 0;min-height:2px}
+  .b.in{background:#16a34a}.b.out{background:#dc2626}.in{color:#15803d}.out{color:#b91c1c}
+  .grid label:has(input[type=checkbox]){display:flex;gap:8px;align-items:center}.grid input[type=checkbox]{width:auto}
+</style>
+</head>
+<body>
+<header>
+  <span><button id="navBtn" class="ghost">☰</button> <strong>หลังบ้าน หลุดจำนำ Select</strong></span>
+  <div id="authArea"></div>
+</header>
+<main>
+  <!-- ส่วนล็อกอิน -->
+  <section id="loginBox" class="center">
+    <h3>เข้าสู่ระบบแอดมิน</h3>
+    <input id="email" type="email" placeholder="อีเมล">
+    <input id="password" type="password" placeholder="รหัสผ่าน">
+    <div class="msg" id="loginMsg"></div>
+    <button id="loginBtn">เข้าสู่ระบบ</button>
+  </section>
+
+  <!-- ส่วนจัดการ (แสดงเมื่อเป็น admin) -->
+  <div id="adminBox" style="display:none"><div class="shell"><nav id="nav"></nav><div class="pages"><div class="pg" id="p-products"><h2>สินค้า</h2>
+    <section>
+      <h3>เพิ่ม / แก้ไขสินค้า</h3>
+      <div class="grid" id="productForm"></div>
+      <div class="msg" id="productMsg"></div>
+      <button id="saveProduct">บันทึกสินค้า</button>
+      <button class="ghost" id="clearProduct">ล้างฟอร์ม</button>
+      <div id="imgBox" style="display:none;margin-top:14px">
+        <h4>ภาพสินค้า</h4>
+        <div class="thumbs" id="imgList"></div>
+        <input id="imgFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <input id="imgLabel" placeholder="ป้ายกำกับ เช่น ด้านหน้า / ด้านข้าง / จุดตำหนิ (ใช้กับทุกไฟล์ที่เลือก)">
+        <button id="imgUpload">อัปโหลดภาพ</button>
+        <div class="msg" id="imgMsg"></div>
+      </div>
+    </section>
+
+    <section>
+      <h3>รายการสินค้า</h3>
+      <div class="tool"><input id="pq" placeholder="ค้นหา รหัส / ชื่อ / หมวด / สเปก"><select id="pc"></select><select id="ps"></select></div>
+      <div class="muted" id="pcount"></div>
+      <table><thead><tr><th>รหัส</th><th>ชื่อ</th><th>ราคา</th><th>สถานะ</th><th></th></tr></thead>
+      <tbody id="productRows"></tbody></table>
+    </section>
+
+    </div>
+<div class="pg" id="p-dash"><h2>Dashboard</h2><div class="cards" id="dashCards"></div>
+  <section><h3>คำขอล่าสุด</h3><table><tbody id="dashRows"></tbody></table></section>
+  <h3>การเงิน (เข้า-ออก)</h3><div class="cards" id="finCards"></div>
+  <section><h3>รายรับ-รายจ่าย 6 เดือนล่าสุด</h3><div id="finChart"></div></section>
+  <section><h3>หมวดรายจ่ายสูงสุด</h3><table><tbody id="finTop"></tbody></table></section></div>
+<div class="pg" id="p-orders"><h2>ออร์เดอร์</h2><section>
+  <div class="tool"><input id="oq" placeholder="ค้นหา ชื่อ / เบอร์ / รหัสสินค้า"><select id="os"></select></div>
+  <div class="tool" id="bulk" style="display:none"><b id="selN"></b><select id="bulkSt"></select>
+    <button id="bulkApply">เปลี่ยนสถานะ</button><button class="danger" id="bulkDel">ลบที่เลือก</button><button class="ghost" id="bulkCsv">CSV ที่เลือก</button></div>
+  <div class="tw"><table><thead><tr><th><input type="checkbox" id="selAll"></th><th>วันที่</th><th>ลูกค้า</th><th>สินค้า</th><th>ประเภท</th><th class="num">ราคา</th><th>สถานะ</th><th></th></tr></thead><tbody id="orderRows"></tbody></table></div>
+  <div class="tool" style="margin-top:10px"><button class="ghost" id="prev">←</button><span id="pg" class="muted"></span><button class="ghost" id="next">→</button></div></section></div>
+<div class="pg" id="p-finance"><h2>การเงิน (รายรับ-รายจ่าย)</h2>
+<section><div class="grid">
+  <label>วันที่<input id="tDate" type="date"></label><label>ประเภท<select id="tKind"></select></label><label>หมวด<select id="tCat"></select></label>
+  <label>จำนวนเงิน (บาท)<input id="tAmt" type="number" min="0" step="0.01"></label><label>รายละเอียด<input id="tNote"></label>
+  <label>รหัสสินค้า (ถ้ามี)<input id="tProd" placeholder="เช่น NB-001"></label></div>
+  <div class="msg" id="tMsg"></div><button id="tSave">บันทึก</button> <button class="ghost" id="tClear">ล้างฟอร์ม</button></section>
+<section><div class="tool"><input id="fQ" placeholder="ค้นหา รายละเอียด / หมวด / รหัสสินค้า"><select id="fK"></select><input id="fM" type="month" style="width:auto"><button class="ghost" id="fCsv">CSV</button></div>
+  <div class="tw"><table><thead><tr><th>วันที่</th><th>ประเภท</th><th>หมวด</th><th>รายละเอียด</th><th class="num">จำนวนเงิน</th><th></th></tr></thead><tbody id="txRows"></tbody></table></div>
+  <div class="tool" style="margin-top:10px"><button class="ghost" id="fPrev">←</button><span id="fPg" class="muted"></span><button class="ghost" id="fNext">→</button></div></section></div>
+<div class="pg" id="p-customers"><h2>ลูกค้า</h2><section>
+  <div class="tool"><input id="cq" placeholder="ค้นหา ชื่อ / เบอร์โทร"></div><div class="muted" id="ccount"></div><table><thead><tr><th>ชื่อ</th><th>เบอร์โทร</th><th>วันที่สมัคร</th><th>คำขอ</th></tr></thead><tbody id="custRows"></tbody></table></section></div>
+<div class="pg" id="p-reports"><h2>รายงาน</h2><button id="csv">ดาวน์โหลดคำขอทั้งหมด (CSV)</button><div id="repBox" style="margin-top:14px"></div></div>
+<div class="pg" id="p-reviews"><h2>รีวิวร้าน</h2><section><div class="muted">รีวิวใหม่เป็น "รอตรวจ" เปลี่ยนเป็น "แสดง" เพื่อขึ้นหน้าแรกพร้อมชื่อลูกค้า</div><div class="tw"><table><thead><tr><th>วันที่</th><th>ลูกค้า</th><th>คะแนน</th><th>รีวิว</th><th>สถานะ</th></tr></thead><tbody id="rvRows"></tbody></table></div></section></div>
+<div class="pg" id="p-coupons"><h2>คูปองส่วนลด</h2><section><div class="grid">
+  <label>โค้ด<input id="cpCode" placeholder="เช่น NEW100"></label>
+  <label>ชนิด<select id="cpKind"><option value="amount">ลดเป็นบาท</option><option value="percent">ลดเป็น %</option></select></label>
+  <label>ค่าลด<input id="cpVal" type="number" min="1" step="any"></label>
+  <label>ยอดขั้นต่ำ (บาท)<input id="cpMin" type="number" min="0" value="0"></label>
+  <label>ใช้ได้กี่ครั้ง (ว่าง = ไม่จำกัด)<input id="cpMax" type="number" min="1"></label>
+  <label>เริ่มใช้ได้ (ว่าง = ทันที)<input id="cpStart" type="datetime-local"></label>
+  <label>สิ้นสุด (ว่าง = ไม่จำกัด)<input id="cpEnd" type="datetime-local"></label></div>
+  <div class="msg" id="cpMsg"></div><button id="cpSave">บันทึกคูปอง</button></section>
+<section><div class="tw"><table><thead><tr><th>โค้ด</th><th>ส่วนลด</th><th>ขั้นต่ำ</th><th>ใช้แล้ว</th><th>ช่วงที่ใช้ได้</th><th></th></tr></thead><tbody id="cpRows"></tbody></table></div></section></div>
+<div class="pg" id="p-installments"><h2>ค่างวด</h2><section><div class="muted">งวดที่เกินกำหนดจะขึ้นสีแดง กด "รับชำระ" เมื่อได้รับเงินแล้ว</div><div class="tw"><table><thead><tr><th>กำหนดชำระ</th><th>ลูกค้า</th><th>สินค้า</th><th>งวด</th><th>ยอด</th><th></th></tr></thead><tbody id="instRows"></tbody></table></div></section></div>
+<div class="pg" id="p-settings"><h2>ตั้งค่า</h2><section><div class="grid" id="setForm"></div><div class="msg" id="setMsg"></div><button id="saveSet">บันทึก</button></section></div>
+</div></div></div>
+</main>
+
+<dialog id="proofDlg" style="max-width:680px;width:92%;border:0;border-radius:10px;padding:16px">
+  <h3 style="margin-top:0" id="proofTitle">หลักฐานการชำระเงิน</h3>
+  <div id="proofBody"></div>
+  <p><button class="ghost" onclick="proofDlg.close()">ปิด</button></p>
+</dialog>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+
+// =====================================================
+//  ตั้งค่าทั้งหมด (แก้ข้อมูลที่นี่ที่เดียว)
+// =====================================================
+const CONFIG = {
+  supabaseUrl: 'https://wafenhjkbmypoyjkhvec.supabase.co',
+  supabaseKey: 'sb_publishable_ctB2HR6jyT1ADuOLkjKz-A_caOuABoi',
+  bucket: 'product-images', maxImageBytes: 1048576,                      // ที่เก็บภาพ / ขนาดภาพสูงสุด
+  categories: ['โน๊ตบุ๊ค', 'มือถือ', 'กล้อง', 'เครื่องมือช่าง', 'นาฬิกา/ทีวี', 'รถ'], // ต้องตรงกับหน้าแคตตาล็อก
+  productStatuses: ['พร้อมขาย', 'จองแล้ว', 'ขายแล้ว'],
+  orderTypes: { reserve: 'จอง', purchase: 'ซื้อ', installment: 'ผ่อน' },
+  orderStatuses: { pending: 'รอดำเนินการ', confirmed: 'ยืนยันแล้ว', completed: 'เสร็จสิ้น', cancelled: 'ยกเลิก' },
+  financeCategories: {                                                    // หมวดรายรับ / รายจ่าย (แก้ได้)
+    income: ['ขายสินค้า', 'ค่างวดผ่อน', 'ดอกเบี้ย/ค่าธรรมเนียม', 'อื่นๆ'],
+    expense: ['ซื้อ/รับจำนำสินค้า', 'ค่าขนส่ง', 'ค่าเช่า', 'เงินเดือน', 'ค่าโฆษณา', 'อื่นๆ'] },
+  pageSize: 20,                                                           // ออร์เดอร์ต่อหน้า (ขอจาก server ทีละหน้า)
+  menu: [['dash', '📊', 'Dashboard'], ['orders', '🧾', 'ออร์เดอร์'], ['products', '📦', 'สินค้า'], ['finance', '💰', 'การเงิน'],
+         ['customers', '👥', 'ลูกค้า'], ['reports', '📈', 'รายงาน'], ['reviews', '💬', 'รีวิว'], ['coupons', '🎟️', 'คูปอง'], ['installments', '📅', 'ค่างวด'], ['settings', '⚙️', 'ตั้งค่า']],
+  settingFields: [['name', 'ชื่อร้าน'], ['accent', 'ชื่อต่อท้าย'], ['tagline', 'สโลแกน'], ['about', 'คำอธิบายร้าน'],
+                  ['phone', 'เบอร์โทร'], ['line', 'LINE'], ['address', 'ที่อยู่'], ['email', 'อีเมลร้าน'],
+                  ['bank_name', 'ธนาคารรับโอน'], ['bank_account', 'เลขที่บัญชี'], ['bank_holder', 'ชื่อบัญชี'], ['promptpay', 'เลขพร้อมเพย์'], ['shipping_fee', 'ค่าจัดส่ง (บาท เว้นว่าง = ฟรี)'],
+                  ['loan_rate', 'ดอกเบี้ยต่อปี (เช่น 0.07)'], ['loan_months', 'งวดเริ่มต้น (เดือน)'],
+                  ['show_sales', 'แสดงยอดขายในการ์ดหน้าร้าน (on = เปิด, off = ปิด)']],
+};
+const SUPABASE_URL = CONFIG.supabaseUrl, SUPABASE_ANON_KEY = CONFIG.supabaseKey;
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const baht = n => n == null ? '-' : Number(n).toLocaleString('th-TH');
+
+// ฟิลด์ของสินค้า: [ชื่อคอลัมน์, ป้ายกำกับ, ชนิด input]
+const FIELDS = [
+  ['code','รหัส','text'], ['category','หมวด','text'], ['name','ชื่อสินค้า','text'],
+  ['price','ราคาขาย','number'], ['original_price','ราคาเดิม','number'],
+  ['grade','เกรดสภาพ','text'], ['spec','สเปก','text'], ['defects','ตำหนิ','text'],
+  ['warranty','ประกัน','text'], ['car_year','ปีรถ','number'], ['mileage_km','เลขไมล์','number'],
+  ['down_payment','เงินดาวน์','number'],
+];
+const STATUSES = CONFIG.productStatuses;
+const TYPE_LABEL = CONFIG.orderTypes;
+const ORDER_STATUSES = Object.keys(CONFIG.orderStatuses);
+
+let products = [], images = {}, editingCode = null;
+
+// ----- ตรวจสิทธิ์ admin -----
+async function checkAdmin(user) {
+  if (!user) return false;
+  const { data, error } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('ไม่พบโปรไฟล์ของบัญชีนี้');
+  return data.role === 'admin';
+}
+
+async function refreshView(session) {
+  const user = session?.user ?? null;
+  $('authArea').innerHTML = user
+    ? `<span>${esc(user.email)}</span> <button class="ghost" id="logoutBtn">ออกจากระบบ</button>`
+    : '';
+  if ($('logoutBtn')) $('logoutBtn').onclick = () => sb.auth.signOut();
+
+  let isAdmin = false;
+  $('loginMsg').textContent = '';
+  try {
+    isAdmin = await checkAdmin(user);
+    if (user && !isAdmin) $('loginMsg').textContent = 'บัญชีนี้ยังไม่ได้ตั้งเป็นแอดมิน';
+  } catch (err) {
+    $('loginMsg').textContent = 'เช็กสิทธิ์ไม่สำเร็จ: ' + err.message;
+  }
+  $('loginBox').style.display = isAdmin ? 'none' : 'block';
+  $('adminBox').style.display = isAdmin ? 'block' : 'none';
+  if (isAdmin) { buildForm(); buildNav(); loadProducts(); }
+}
+
+$('loginBtn').onclick = async () => {
+  $('loginMsg').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({
+    email: $('email').value.trim(), password: $('password').value
+  });
+  if (error) $('loginMsg').textContent = error.message;
+};
+
+// ----- ฟอร์มสินค้า -----
+function buildForm() {
+  if ($('productForm').childElementCount) return;
+  $('productForm').innerHTML = FIELDS.map(([key, label, type]) => key === 'category'
+    ? `<label>${label}<select id="f_category"><option value="">เลือกหมวด</option>${CONFIG.categories.map(c => `<option>${c}</option>`).join('')}</select></label>`
+    : `<label>${label}<input id="f_${key}" type="${type}"></label>`).join('') +
+    `<label>สถานะ<select id="f_status">${STATUSES.map(s => `<option>${s}</option>`).join('')}</select></label>` +
+    `<label><input type="checkbox" id="f_featured"> ⭐ สินค้าแนะนำ (แสดงหน้าแรก)</label>`;
+}
+
+function readForm() {
+  const row = {};
+  FIELDS.forEach(([key, , type]) => {
+    const v = $('f_' + key).value.trim();
+    row[key] = v === '' ? null : (type === 'number' ? Number(v) : v);
+  });
+  row.status = $('f_status').value;
+  row.is_featured = $('f_featured').checked;
+  return row;
+}
+
+function fillForm(p) {
+  if (p.category && !CONFIG.categories.includes(p.category)) $('f_category').add(new Option(p.category, p.category)); // หมวดเก่าที่ไม่อยู่ในรายการ
+  FIELDS.forEach(([key]) => { $('f_' + key).value = p[key] ?? ''; });
+  $('f_status').value = p.status;
+  $('f_featured').checked = !!p.is_featured;
+  $('f_code').disabled = true; // รหัสเป็น primary key แก้ไม่ได้
+  editingCode = p.code; showImages();
+}
+
+function clearForm() {
+  FIELDS.forEach(([key]) => { $('f_' + key).value = ''; });
+  $('f_code').disabled = false;
+  editingCode = null; showImages();
+  $('f_status').value = 'พร้อมขาย'; $('f_featured').checked = false;
+  $('productMsg').textContent = '';
+}
+
+$('clearProduct').onclick = clearForm;
+
+$('saveProduct').onclick = async () => {
+  const row = readForm();
+  if (!row.code || !row.name || row.price == null) {
+    $('productMsg').textContent = 'กรุณากรอกรหัส ชื่อสินค้า และราคาขาย';
+    return;
+  }
+  const { error } = await sb.from('products').upsert(row);
+  if (error) { $('productMsg').textContent = error.message; return; }
+  clearForm();
+  loadProducts();
+};
+
+// ----- รายการสินค้า -----
+async function loadProducts() {
+  const { data, error } = await sb.from('products').select('*').order('code');
+  if (error) { $('productRows').innerHTML = `<tr><td colspan="5">${esc(error.message)}</td></tr>`; return; }
+  products = data;
+  await loadImages();
+  drawProducts();
+}
+function drawProducts() {
+  const q = $('pq').value.trim().toLowerCase(), c = $('pc').value, s = $('ps').value;
+  const list = products.filter(p => (!c || p.category === c) && (!s || p.status === s) &&
+    (!q || (p.code + ' ' + p.name + ' ' + p.category + ' ' + (p.spec || '')).toLowerCase().includes(q)));
+  $('pcount').textContent = `แสดง ${list.length} จาก ${products.length} รายการ`;
+  $('productRows').innerHTML = list.map(p => `
+    <tr>
+      <td>${esc(p.code)}</td>
+      <td>${images[p.code]?.[0] ? `<img class="thumb" src="${esc(images[p.code][0].url)}">` : ''}${esc(p.name)}${p.is_featured ? ' ⭐' : ''}</td>
+      <td>${baht(p.price)}</td>
+      <td>${esc(p.status)}</td>
+      <td>
+        <button class="ghost" data-edit="${esc(p.code)}">แก้ไข</button>
+        <button class="danger" data-del="${esc(p.code)}">ลบ</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="5">ไม่พบสินค้า</td></tr>';
+}
+
+$('productRows').onclick = async e => {
+  const edit = e.target.dataset.edit;
+  const del = e.target.dataset.del;
+  if (edit) {
+    fillForm(products.find(p => p.code === edit));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  if (del && confirm(`ลบสินค้า ${del} ?`)) {
+    const { error } = await sb.from('products').delete().eq('code', del);
+    if (error) alert(error.message);
+    loadProducts();
+  }
+};
+
+let pt;
+$('pq').oninput = () => { clearTimeout(pt); pt = setTimeout(drawProducts, 300); }; // รอหยุดพิมพ์ 0.3 วิ
+$('pc').onchange = $('ps').onchange = drawProducts;
+
+// ----- เมนูซ้าย -----
+let PAGE = 'dash', ORDERS = [], OQ = '', OS = '', OP = 0, ROWS = [], TOTAL = 0, PRE = {}, ctl = null, preCtl = null;
+const SEL = new Set();
+function buildNav() {
+  readHash();
+  if (!$('pc').childElementCount) {
+    $('pc').innerHTML = '<option value="">ทุกหมวด</option>' + CONFIG.categories.map(c => `<option>${c}</option>`).join('');
+    $('ps').innerHTML = '<option value="">ทุกสถานะ</option>' + STATUSES.map(s => `<option>${s}</option>`).join('');
+  }
+  $('bulkSt').innerHTML = ORDER_STATUSES.map(s => `<option value="${s}">${CONFIG.orderStatuses[s]}</option>`).join('');
+  $('nav').innerHTML = CONFIG.menu.map(([k, ic, n]) => `<button data-p="${k}">${ic} ${n}<b data-b="${k}"></b></button>`).join('');
+  $('os').innerHTML = '<option value="">ทุกสถานะ</option>' + ORDER_STATUSES.map(s => `<option value="${s}">${CONFIG.orderStatuses[s]}</option>`).join('');
+  show(PAGE); badges();
+  window.__bt ||= setInterval(badges, 60000);
+}
+// จำนวนที่รอดำเนินการ แสดงต่อท้ายชื่อเมนู (รีเฟรชทุก 1 นาที)
+async function badges() {
+  const cnt = t => sb.from(t).select('id', { count: 'exact', head: true }).eq('status', 'pending').then(r => r.count || 0);
+  const [o, r] = await Promise.all([cnt('orders_view'), cnt('reviews')]);
+  [['orders', o], ['reviews', r]].forEach(([k, n]) => { const b = document.querySelector(`[data-b="${k}"]`); if (b) b.textContent = n ? ` (${n})` : ''; });
+}
+function show(p) {
+  PAGE = p;
+  if (p === 'orders') { $('oq').value = OQ; $('os').value = OS; }
+  saveHash();
+  document.querySelectorAll('.pg').forEach(e => e.style.display = e.id === 'p-' + p ? 'block' : 'none');
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  $('nav').classList.remove('open');
+  ({ dash: renderDash, orders: loadOrders, finance: loadFinance, customers: loadCustomers, reports: renderReports, reviews: loadReviews, coupons: loadCoupons, installments: loadInstallments, settings: loadSettings })[p]?.();
+}
+$('nav').onclick = e => e.target.dataset.p && show(e.target.dataset.p);
+$('navBtn').onclick = () => $('nav').classList.toggle('open');
+
+// ----- ออร์เดอร์: ขอทีละหน้าจาก server -----
+const fmt = d => new Date(d).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+const sum = list => list.reduce((t, o) => t + Number(o.product_price || 0), 0);
+
+// ตัวกรองเก็บในลิงก์: #orders?q=คำค้น&s=สถานะ&p=หน้า
+function readHash() {
+  const [pg, qs = ''] = location.hash.slice(1).split('?'), p = new URLSearchParams(qs);
+  if (CONFIG.menu.some(m => m[0] === pg)) PAGE = pg;
+  OQ = p.get('q') || ''; OS = p.get('s') || ''; OP = Math.max(0, (+p.get('p') || 1) - 1);
+}
+function saveHash() {
+  const p = new URLSearchParams();
+  if (PAGE === 'orders') { if (OQ) p.set('q', OQ); if (OS) p.set('s', OS); if (OP) p.set('p', OP + 1); }
+  history.replaceState(null, '', '#' + PAGE + (String(p) ? '?' + p : ''));
+}
+window.onhashchange = () => { readHash(); show(PAGE); };
+
+function fetchOrders(p, signal) {
+  const n = CONFIG.pageSize;
+  let q = sb.from('orders_view').select('*', { count: 'exact' }).order('created_at', { ascending: false }).range(p * n, p * n + n - 1);
+  if (OS) q = q.eq('status', OS);
+  if (OQ) q = q.ilike('search', `%${OQ.toLowerCase().replace(/[%_,]/g, ' ')}%`);
+  return q.abortSignal(signal);
+}
+async function loadOrders() {
+  ctl?.abort(); ctl = new AbortController();                 // ยกเลิกคำขอเก่า
+  const mine = ctl, key = `${OQ}|${OS}|${OP}`;
+  if (PRE.key === key) { ROWS = PRE.rows; drawOrders(); }     // มีหน้าที่โหลดรอไว้ ขึ้นทันที
+  $('orderRows').classList.add('dim');                        // เก็บแถวเดิมไว้จางๆ
+  const { data, count, error } = await fetchOrders(OP, mine.signal);
+  if (mine !== ctl) return;                                   // มีคำขอใหม่กว่า ทิ้งผลนี้
+  $('orderRows').classList.remove('dim');
+  if (error) { $('orderRows').innerHTML = `<tr><td colspan="8">${esc(error.message)} (ถ้ายังไม่เคยรัน supabase_orders_view.sql ให้รันก่อน)</td></tr>`; return; }
+  ROWS = data; TOTAL = count || 0; SEL.clear(); drawOrders(); saveHash();
+  if ((OP + 1) * CONFIG.pageSize < TOTAL) {                   // โหลดหน้าถัดไปรอไว้
+    preCtl?.abort(); preCtl = new AbortController();
+    const k = `${OQ}|${OS}|${OP + 1}`;
+    fetchOrders(OP + 1, preCtl.signal).then(r => { if (r.data) PRE = { key: k, rows: r.data }; });
+  }
+}
+function drawOrders() {
+  const pages = Math.max(1, Math.ceil(TOTAL / CONFIG.pageSize));
+  $('orderRows').innerHTML = ROWS.map(o => `<tr>
+    <td><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''}></td>
+    <td>${fmt(o.created_at)}</td>
+    <td>${esc(o.customer_name || '-')}<br><span class="muted">${esc(o.customer_phone || '')}</span></td>
+    <td>${esc(o.product_code)}<br><span class="muted">${esc(o.product_name || '')}</span>${o.queue_no && ['pending', 'confirmed'].includes(o.status) ? `<br><b>คิวที่ ${o.queue_no}</b>` : ''}</td>
+    <td>${TYPE_LABEL[o.order_type] || esc(o.order_type)}</td><td class="num">${baht(o.product_price)}</td>
+    <td><select class="st st-${o.status}" data-order="${o.id}">${ORDER_STATUSES.map(s =>
+      `<option value="${s}" ${s === o.status ? 'selected' : ''}>${CONFIG.orderStatuses[s]}</option>`).join('')}</select></td>
+    <td><button class="ghost" data-proofs="${o.id}">ที่อยู่/หลักฐาน</button> ${['purchase', 'installment'].includes(o.order_type) && ['pending', 'confirmed'].includes(o.status) ? `<button data-close="${o.id}">ปิดการขาย</button> ` : ''}<button class="danger" data-delorder="${o.id}">ลบ</button></td></tr>`).join('') || '<tr><td colspan="8">ไม่พบรายการ</td></tr>';
+  $('pg').textContent = `หน้า ${OP + 1}/${pages} (${TOTAL} รายการ)`;
+  $('prev').disabled = OP === 0; $('next').disabled = OP + 1 >= pages;
+  $('selAll').checked = false; bar();
+}
+function bar() { $('bulk').style.display = SEL.size ? 'flex' : 'none'; $('selN').textContent = `เลือก ${SEL.size} รายการ`; }
+
+let t;
+$('oq').oninput = () => { clearTimeout(t); t = setTimeout(() => { OQ = $('oq').value.trim(); OP = 0; loadOrders(); }, 300); }; // รอหยุดพิมพ์ 0.3 วิ
+$('os').onchange = () => { OS = $('os').value; OP = 0; loadOrders(); };
+$('prev').onclick = () => { OP = Math.max(0, OP - 1); loadOrders(); };
+$('next').onclick = () => { OP++; loadOrders(); };
+$('selAll').onchange = e => { ROWS.forEach(o => e.target.checked ? SEL.add(o.id) : SEL.delete(o.id)); drawOrders(); e.target.checked = SEL.size > 0; };
+$('orderRows').onchange = async e => {
+  const d = e.target.dataset;
+  if (d.sel) { e.target.checked ? SEL.add(d.sel) : SEL.delete(d.sel); return bar(); }
+  if (!d.order) return;
+  const { error } = await sb.from('orders').update({ status: e.target.value }).eq('id', d.order);
+  if (error) return alert(error.message);
+  ROWS.find(o => o.id === d.order).status = e.target.value; e.target.className = 'st st-' + e.target.value;
+};
+$('orderRows').onclick = async e => {
+  if (e.target.dataset.proofs) return openProofs(e.target.dataset.proofs);
+  if (e.target.dataset.close) {
+    if (!confirm('ปิดการขาย? สถานะจะเป็นเสร็จสิ้น สินค้าเป็นขายแล้ว และลงรายรับในหน้าการเงิน')) return;
+    const { error } = await sb.rpc('close_sale', { p_order: e.target.dataset.close });
+    return error ? alert(error.message) : loadOrders();
+  }
+  const id = e.target.dataset.delorder;
+  if (!id || !confirm('ลบคำขอนี้?')) return;
+  const { error } = await sb.from('orders').delete().eq('id', id);
+  error ? alert(error.message) : loadOrders();
+};
+// คำสั่งกับแถวที่เลือก
+$('bulkApply').onclick = async () => {
+  const { error } = await sb.from('orders').update({ status: $('bulkSt').value }).in('id', [...SEL]);
+  error ? alert(error.message) : loadOrders();
+};
+$('bulkDel').onclick = async () => {
+  if (!confirm(`ลบ ${SEL.size} รายการ? กู้คืนไม่ได้`)) return;
+  const { error } = await sb.from('orders').delete().in('id', [...SEL]);
+  error ? alert(error.message) : loadOrders();
+};
+$('bulkCsv').onclick = () => toCsv(ROWS.filter(o => SEL.has(o.id)));
+
+// ----- Dashboard (นับจาก server) -----
+async function renderDash() {
+  const cnt = s => { let q = sb.from('orders_view').select('id', { count: 'exact', head: true }); if (s) q = q.eq('status', s); return q.then(r => r.count || 0); };
+  const [all, ...by] = await Promise.all([cnt(), ...ORDER_STATUSES.map(cnt)]);
+  const n = s => by[ORDER_STATUSES.indexOf(s)] || 0;
+  const ok = (await sb.from('orders_view').select('product_price').in('status', ['confirmed', 'completed']).limit(2000)).data || [];
+  const recent = (await sb.from('orders_view').select('*').order('created_at', { ascending: false }).limit(5)).data || [];
+  const cards = [['คำขอทั้งหมด', all], ['รอดำเนินการ', n('pending')], ['ยืนยัน/เสร็จสิ้น', n('confirmed') + n('completed')],
+    ['สินค้าพร้อมขาย', products.filter(p => p.status === 'พร้อมขาย').length], ['มูลค่าที่ยืนยัน (บาท)', baht(sum(ok))]];
+  $('dashCards').innerHTML = cards.map(([t, v]) => `<div class="card"><span class="muted">${t}</span><b>${v}</b></div>`).join('');
+  $('dashRows').innerHTML = recent.map(o => `<tr><td>${fmt(o.created_at)}</td><td>${esc(o.customer_name || '-')}</td>
+    <td>${esc(o.product_name || o.product_code)}</td><td>${CONFIG.orderStatuses[o.status]}</td></tr>`).join('') || '<tr><td>ยังไม่มีคำขอ</td></tr>';
+  renderFinance();
+}
+
+// ----- ลูกค้า -----
+let cseq = 0, ct;
+$('cq').oninput = () => { clearTimeout(ct); ct = setTimeout(loadCustomers, 300); };
+async function loadCustomers() {
+  const my = ++cseq, q = $('cq').value.trim().replace(/[%_,()*]/g, ' ');
+  let req = sb.from('profiles').select('id, full_name, phone, created_at').eq('role', 'customer')
+    .order('created_at', { ascending: false }).limit(200);
+  if (q) req = req.or(`full_name.ilike.%${q}%,phone.ilike.%${q}%`);
+  const { data, error } = await req;
+  if (my !== cseq) return;                                    // มีการค้นใหม่กว่า ทิ้งผลนี้
+  if (error) { $('custRows').innerHTML = `<tr><td colspan="4">${esc(error.message)}</td></tr>`; return; }
+  const cs = {};
+  ((await sb.from('orders_view').select('customer_id').limit(2000)).data || []).forEach(o => cs[o.customer_id] = (cs[o.customer_id] || 0) + 1);
+  $('ccount').textContent = `พบ ${data.length} คน`;
+  $('custRows').innerHTML = data.map(c => `<tr><td>${esc(c.full_name || '-')}</td><td>${esc(c.phone || '-')}</td>
+    <td>${fmt(c.created_at)}</td><td>${cs[c.id] || 0}</td></tr>`).join('') || '<tr><td colspan="4">ยังไม่มีลูกค้า</td></tr>';
+}
+
+// ----- รายงาน (โหลดเฉพาะตอนเปิดหน้านี้ ล่าสุดสูงสุด 2,000 รายการ) -----
+const loadAll = async () => (await sb.from('orders_view').select('*').order('created_at', { ascending: false }).limit(2000)).data || [];
+function group(rows, key) {
+  const m = {};
+  rows.filter(o => o.status !== 'cancelled').forEach(o => { const k = key(o); (m[k] ||= { n: 0, v: 0 }); m[k].n++; m[k].v += Number(o.product_price || 0); });
+  return Object.entries(m);
+}
+async function renderReports() {
+  const rows = await loadAll();
+  const tbl = (title, g) => `<section><h3>${title}</h3><table><thead><tr><th>รายการ</th><th class="num">จำนวน</th><th class="num">มูลค่า (บาท)</th></tr></thead><tbody>${
+    g.map(([k, x]) => `<tr><td>${esc(k)}</td><td class="num">${x.n}</td><td class="num">${baht(x.v)}</td></tr>`).join('') || '<tr><td colspan="3">ไม่มีข้อมูล</td></tr>'}</tbody></table></section>`;
+  $('repBox').innerHTML = tbl('รายเดือน (ไม่รวมที่ยกเลิก)', group(rows, o => o.created_at.slice(0, 7)).sort().reverse())
+    + tbl('ตามประเภท', group(rows, o => TYPE_LABEL[o.order_type] || o.order_type))
+    + tbl('สินค้ายอดนิยม', group(rows, o => o.product_code + ' ' + (o.product_name || '')).sort((x, y) => y[1].n - x[1].n).slice(0, 10));
+}
+function toCsv(rows) {
+  const data = [['วันที่', 'ลูกค้า', 'เบอร์', 'สินค้า', 'ประเภท', 'ราคา', 'สถานะ'], ...rows.map(o => [o.created_at, o.customer_name || '',
+    o.customer_phone || '', o.product_code, TYPE_LABEL[o.order_type], o.product_price ?? '', CONFIG.orderStatuses[o.status]])];
+  const csv = '\ufeff' + data.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'orders.csv'; a.click();
+}
+$('csv').onclick = async () => toCsv(await loadAll());
+
+// ----- การเงิน (รายรับ-รายจ่าย กรอกเอง) -----
+const KIND = { income: 'รายรับ', expense: 'รายจ่าย' };
+let FP = 0, FTOTAL = 0, FROWS = [], fseq = 0, ft, txId = null;
+const dmy = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+const fillCats = () => { $('tCat').innerHTML = CONFIG.financeCategories[$('tKind').value].map(c => `<option>${c}</option>`).join(''); };
+$('tKind').onchange = fillCats;
+
+async function loadFinance() {
+  if (!$('tCat').childElementCount) {
+    const opts = Object.entries(KIND).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+    $('tKind').innerHTML = opts; $('fK').innerHTML = '<option value="">ทุกประเภท</option>' + opts;
+    fillCats(); $('tDate').value = new Date().toLocaleDateString('en-CA');
+  }
+  const my = ++fseq, n = CONFIG.pageSize, q = $('fQ').value.trim().replace(/[%_,()*]/g, ' '), m = $('fM').value;
+  let req = sb.from('transactions').select('*', { count: 'exact' }).order('tx_date', { ascending: false })
+    .order('created_at', { ascending: false }).range(FP * n, FP * n + n - 1);
+  if ($('fK').value) req = req.eq('kind', $('fK').value);
+  if (m) { const [y, mo] = m.split('-').map(Number); req = req.gte('tx_date', `${m}-01`).lt('tx_date', mo === 12 ? `${y + 1}-01-01` : `${y}-${String(mo + 1).padStart(2, '0')}-01`); }
+  if (q) req = req.or(`note.ilike.%${q}%,category.ilike.%${q}%,product_code.ilike.%${q}%`);
+  $('txRows').classList.add('dim');
+  const { data, count, error } = await req;
+  if (my !== fseq) return;                                    // มีการค้นใหม่กว่า ทิ้งผลนี้
+  $('txRows').classList.remove('dim');
+  if (error) { $('txRows').innerHTML = `<tr><td colspan="6">${esc(error.message)} (ถ้ายังไม่เคยรัน supabase_finance.sql ให้รันก่อน)</td></tr>`; return; }
+  FROWS = data; FTOTAL = count || 0; drawFinance();
+}
+function drawFinance() {
+  const pages = Math.max(1, Math.ceil(FTOTAL / CONFIG.pageSize));
+  $('txRows').innerHTML = FROWS.map(r => { const inc = r.kind === 'income'; return `<tr><td>${dmy(r.tx_date)}</td>
+    <td><span class="st ${inc ? 'st-completed' : 'st-cancelled'}">${KIND[r.kind]}</span></td><td>${esc(r.category)}</td>
+    <td>${esc(r.note || '')}${r.product_code ? `<br><span class="muted">${esc(r.product_code)}</span>` : ''}</td>
+    <td class="num ${inc ? 'in' : 'out'}">${inc ? '+' : '−'}${baht(r.amount)}</td>
+    <td><button class="ghost" data-edit="${r.id}">แก้ไข</button> <button class="danger" data-del="${r.id}">ลบ</button></td></tr>`; }).join('')
+    || '<tr><td colspan="6">ไม่พบรายการ</td></tr>';
+  $('fPg').textContent = `หน้า ${FP + 1}/${pages} (${FTOTAL} รายการ)`;
+  $('fPrev').disabled = FP === 0; $('fNext').disabled = FP + 1 >= pages;
+}
+$('fQ').oninput = () => { clearTimeout(ft); ft = setTimeout(() => { FP = 0; loadFinance(); }, 300); }; // รอหยุดพิมพ์ 0.3 วิ
+$('fK').onchange = $('fM').onchange = () => { FP = 0; loadFinance(); };
+$('fPrev').onclick = () => { FP = Math.max(0, FP - 1); loadFinance(); };
+$('fNext').onclick = () => { FP++; loadFinance(); };
+
+function clearTx() { txId = null; $('tAmt').value = $('tNote').value = $('tProd').value = ''; $('tMsg').textContent = ''; $('tSave').textContent = 'บันทึก'; }
+$('tClear').onclick = clearTx;
+$('tSave').onclick = async () => {
+  const row = { tx_date: $('tDate').value, kind: $('tKind').value, category: $('tCat').value, amount: +$('tAmt').value,
+    note: $('tNote').value.trim() || null, product_code: $('tProd').value.trim() || null };
+  if (!row.tx_date || !(row.amount > 0)) { $('tMsg').textContent = 'กรุณากรอกวันที่ และจำนวนเงินที่มากกว่า 0'; return; }
+  const { error } = txId ? await sb.from('transactions').update(row).eq('id', txId) : await sb.from('transactions').insert(row);
+  if (error) { $('tMsg').textContent = /foreign key/i.test(error.message) ? 'ไม่พบรหัสสินค้านี้ในระบบ' : error.message; return; }
+  clearTx(); loadFinance();
+};
+$('txRows').onclick = async e => {
+  const d = e.target.dataset, r = FROWS.find(x => x.id === (d.edit || d.del));
+  if (!r) return;
+  if (d.del) { if (!confirm('ลบรายการนี้?')) return; const { error } = await sb.from('transactions').delete().eq('id', r.id); return error ? alert(error.message) : loadFinance(); }
+  txId = r.id; $('tDate').value = r.tx_date; $('tKind').value = r.kind; fillCats();
+  if (!CONFIG.financeCategories[r.kind].includes(r.category)) $('tCat').add(new Option(r.category, r.category));
+  $('tCat').value = r.category; $('tAmt').value = r.amount; $('tNote').value = r.note || ''; $('tProd').value = r.product_code || '';
+  $('tSave').textContent = 'บันทึกการแก้ไข'; window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+$('fCsv').onclick = async () => {
+  const { data } = await sb.from('transactions').select('*').order('tx_date', { ascending: false }).limit(2000);
+  const rows = [['วันที่', 'ประเภท', 'หมวด', 'รายละเอียด', 'รหัสสินค้า', 'จำนวนเงิน'], ...(data || []).map(r => [r.tx_date, KIND[r.kind], r.category, r.note || '', r.product_code || '', r.amount])];
+  const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'finance.csv'; a.click();
+};
+
+// ----- Dashboard: รายรับ-รายจ่าย (สรุปจาก view finance_monthly) -----
+async function renderFinance() {
+  const { data, error } = await sb.from('finance_monthly').select('*');
+  if (error) { $('finCards').innerHTML = '<div class="card muted">ยังไม่มีข้อมูลการเงิน: รัน supabase_finance.sql ก่อน</div>'; return; }
+  const tot = (rows, k) => rows.filter(r => r.kind === k).reduce((t, r) => t + Number(r.total), 0);
+  const ymOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const cur = data.filter(r => r.month.slice(0, 7) === ymOf(new Date()));
+  const card = (t, v, cls = '') => `<div class="card"><span class="muted">${t}</span><b class="${cls}">${baht(v)}</b></div>`;
+  $('finCards').innerHTML = card('รายรับเดือนนี้', tot(cur, 'income'), 'in') + card('รายจ่ายเดือนนี้', tot(cur, 'expense'), 'out')
+    + card('เงินสุทธิเดือนนี้', tot(cur, 'income') - tot(cur, 'expense')) + card('รายรับทั้งหมด', tot(data, 'income'), 'in')
+    + card('รายจ่ายทั้งหมด', tot(data, 'expense'), 'out') + card('เงินสุทธิทั้งหมด', tot(data, 'income') - tot(data, 'expense'));
+  const vals = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i);
+    const m = ymOf(d), r = data.filter(x => x.month.slice(0, 7) === m); return [m, tot(r, 'income'), tot(r, 'expense')]; });
+  const max = Math.max(1, ...vals.flatMap(v => [v[1], v[2]]));
+  $('finChart').innerHTML = `<div class="chart">${vals.map(([m, i, e]) => `<div class="col"><div class="bars">
+    <i class="b in" style="height:${i / max * 100}%" title="รายรับ ${baht(i)}"></i><i class="b out" style="height:${e / max * 100}%" title="รายจ่าย ${baht(e)}"></i></div>
+    <span>${m.slice(5)}/${m.slice(2, 4)}</span></div>`).join('')}</div>
+    <div class="muted" style="margin-top:8px"><span class="in">■</span> รายรับ <span class="out">■</span> รายจ่าย (เลื่อนเมาส์ดูจำนวนเงิน)</div>`;
+  const top = {};
+  data.filter(r => r.kind === 'expense').forEach(r => top[r.category] = (top[r.category] || 0) + Number(r.total));
+  $('finTop').innerHTML = Object.entries(top).sort((x, y) => y[1] - x[1]).slice(0, 5)
+    .map(([c, v]) => `<tr><td>${esc(c)}</td><td class="num">${baht(v)} บาท</td></tr>`).join('') || '<tr><td>ยังไม่มีรายจ่าย</td></tr>';
+}
+
+// ----- ตั้งค่าร้าน (เก็บในตาราง settings) -----
+async function loadSettings() {
+  const { data, error } = await sb.from('settings').select('*');
+  const v = Object.fromEntries((data || []).map(r => [r.key, r.value]));
+  $('setForm').innerHTML = CONFIG.settingFields.map(([k, l]) => `<label>${l}<input id="s_${k}" value="${esc(v[k] ?? '')}"></label>`).join('');
+  $('setMsg').textContent = error ? 'ยังไม่มีตาราง settings: รัน supabase_admin.sql ก่อน' : '';
+}
+$('saveSet').onclick = async () => {
+  const rows = CONFIG.settingFields.map(([k]) => ({ key: k, value: $('s_' + k).value.trim() })).filter(r => r.value);
+  const { error } = await sb.from('settings').upsert(rows);
+  $('setMsg').textContent = error ? error.message : 'บันทึกแล้ว (รีเฟรชหน้าแคตตาล็อกเพื่อดูผล)';
+};
+
+// ----- รีวิวร้าน: แอดมินตรวจก่อนแสดง -----
+const RVST = { pending: 'รอตรวจ', shown: 'แสดง', hidden: 'ซ่อน' };
+async function loadReviews() {
+  const { data, error } = await sb.from('reviews').select('*, profiles(full_name), orders(product_code)').order('created_at', { ascending: false }).limit(200);
+  if (error) { $('rvRows').innerHTML = `<tr><td colspan="5">${esc(error.message)} (ถ้ายังไม่เคยรัน supabase_reviews_coupons.sql ให้รันก่อน)</td></tr>`; return; }
+  $('rvRows').innerHTML = data.map(r => `<tr><td>${fmt(r.created_at)}</td><td>${esc(r.profiles?.full_name || '-')}<br><span class="muted">${esc(r.orders?.product_code || '')}</span></td><td>${'★'.repeat(r.rating)}</td><td>${esc(r.body)}</td>
+    <td><select data-rv="${r.id}">${Object.entries(RVST).map(([k, v]) => `<option value="${k}"${r.status === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="5">ยังไม่มีรีวิว</td></tr>';
+}
+$('rvRows').onchange = async e => {
+  if (!e.target.dataset.rv) return;
+  const { error } = await sb.from('reviews').update({ status: e.target.value }).eq('id', e.target.dataset.rv);
+  if (error) alert(error.message);
+};
+
+// ----- ค่างวด: ติดตามการรับชำระรายงวด -----
+async function loadInstallments() {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+  const { data, error } = await sb.from('installments').select('*, orders(product_code), profiles(full_name)').order('due_date').limit(300);
+  if (error) { $('instRows').innerHTML = `<tr><td colspan="6">${esc(error.message)} (ถ้ายังไม่เคยรัน supabase_installments.sql ให้รันก่อน)</td></tr>`; return; }
+  $('instRows').innerHTML = data.map(i => {
+    const late = i.status === 'unpaid' && i.due_date < today;
+    return `<tr><td${late ? ' style="color:#dc2626;font-weight:700"' : ''}>${i.due_date}${late ? ' (เกินกำหนด)' : ''}</td><td>${esc(i.profiles?.full_name || '-')}</td><td>${esc(i.orders?.product_code || '')}</td><td>งวดที่ ${i.seq}</td><td>${baht(i.amount)}</td>
+      <td>${i.status === 'paid' ? '✅ รับแล้ว' : `<button data-inst="${i.id}">รับชำระ</button>`}</td></tr>`;
+  }).join('') || '<tr><td colspan="6">ยังไม่มีค่างวด</td></tr>';
+}
+$('instRows').onclick = async e => {
+  if (!e.target.dataset.inst) return;
+  if (!confirm('รับชำระค่างวดงวดนี้?')) return;
+  const { error } = await sb.rpc('record_installment', { p_id: e.target.dataset.inst });
+  error ? alert(error.message) : loadInstallments();
+};
+
+// ----- คูปองส่วนลด -----
+const rng = c => { const f = x => new Date(x).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }); return c.starts_at || c.ends_at ? `${c.starts_at ? f(c.starts_at) : 'ทันที'} – ${c.ends_at ? f(c.ends_at) : 'ไม่จำกัด'}` : 'ไม่จำกัด'; };
+let COUPS = [], EDIT_CODE = null;
+const toLocal = iso => { if (!iso) return ''; const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+async function loadCoupons() {
+  const { data, error } = await sb.from('coupons').select('*').order('created_at', { ascending: false });
+  if (error) { $('cpRows').innerHTML = `<tr><td colspan="6">${esc(error.message)} (ถ้ายังไม่เคยรัน supabase_reviews_coupons.sql ให้รันก่อน)</td></tr>`; return; }
+  COUPS = data;
+  $('cpRows').innerHTML = data.map(c => `<tr><td>${esc(c.code)}</td><td>${c.kind === 'percent' ? c.value + '%' : baht(c.value) + ' บาท'}</td><td>${baht(c.min_subtotal)}</td><td>${c.used_count}${c.max_uses ? '/' + c.max_uses : ''}</td><td>${rng(c)}</td>
+    <td><button class="ghost" data-cpe="${esc(c.code)}">แก้</button> <button class="ghost" data-cpt="${esc(c.code)}" data-on="${c.active}">${c.active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button> <button class="danger" data-cpd="${esc(c.code)}">ลบ</button></td></tr>`).join('') || '<tr><td colspan="6">ยังไม่มีคูปอง</td></tr>';
+}
+$('cpSave').onclick = async () => {
+  const code = EDIT_CODE || $('cpCode').value.trim().toUpperCase(), kind = $('cpKind').value, value = +$('cpVal').value;
+  if (!code || !(value > 0) || (kind === 'percent' && value > 100)) { $('cpMsg').textContent = 'กรอกโค้ดและค่าลดให้ถูกต้อง (เปอร์เซ็นต์ไม่เกิน 100)'; return; }
+  if ($('cpStart').value && $('cpEnd').value && $('cpEnd').value <= $('cpStart').value) { $('cpMsg').textContent = 'เวลาสิ้นสุดต้องหลังเวลาเริ่ม'; return; }
+  const body = { kind, value, min_subtotal: +$('cpMin').value || 0, max_uses: +$('cpMax').value || null,
+    starts_at: $('cpStart').value ? new Date($('cpStart').value).toISOString() : null, ends_at: $('cpEnd').value ? new Date($('cpEnd').value).toISOString() : null };
+  const { error } = EDIT_CODE ? await sb.from('coupons').update(body).eq('code', EDIT_CODE) : await sb.from('coupons').insert({ code, ...body });
+  $('cpMsg').textContent = error ? (error.code === '23505' ? 'มีโค้ดนี้แล้ว' : error.message) : 'บันทึกแล้ว';
+  if (!error) { EDIT_CODE = null; $('cpSave').textContent = 'บันทึกคูปอง'; $('cpCode').disabled = false; $('cpCode').value = $('cpVal').value = $('cpMax').value = $('cpStart').value = $('cpEnd').value = ''; loadCoupons(); }
+};
+$('cpRows').onclick = async e => {
+  const d = e.target.dataset;
+  if (d.cpe) {
+    const c = COUPS.find(x => x.code === d.cpe); EDIT_CODE = c.code;
+    $('cpCode').value = c.code; $('cpCode').disabled = true; $('cpKind').value = c.kind; $('cpVal').value = c.value;
+    $('cpMin').value = c.min_subtotal; $('cpMax').value = c.max_uses ?? ''; $('cpStart').value = toLocal(c.starts_at); $('cpEnd').value = toLocal(c.ends_at);
+    $('cpSave').textContent = 'บันทึกการแก้ไข'; return;
+  }
+  if (d.cpt) { const { error } = await sb.from('coupons').update({ active: d.on !== 'true' }).eq('code', d.cpt); return error ? alert(error.message) : loadCoupons(); }
+  if (d.cpd && confirm('ลบคูปองนี้?')) { const { error } = await sb.from('coupons').delete().eq('code', d.cpd); error ? alert(error.message) : loadCoupons(); }
+};
+
+// ----- หลักฐานการชำระเงิน (ไฟล์อยู่ใน bucket ส่วนตัว ใช้ลิงก์ชั่วคราว 10 นาที) -----
+const PAYK = { payment_slip: 'สลิปโอนเงิน', id_card: 'สำเนาบัตรประชาชน', income_doc: 'เอกสารรายได้', other: 'อื่นๆ' };
+const PST = { pending: 'รอตรวจ', verified: 'ตรวจแล้ว', rejected: 'ไม่ผ่าน' };
+async function openProofs(orderId) {
+  const o = ROWS.find(r => r.id === orderId);
+  $('proofTitle').textContent = `${o?.product_code || ''} · ${o?.customer_name || ''}`;
+  $('proofBody').textContent = 'กำลังโหลด...'; proofDlg.showModal();
+  const ord = await sb.from('orders').select('checkout_id').eq('id', orderId).single();
+  const cid = ord.data?.checkout_id;
+  const co = cid ? (await sb.from('checkouts').select('*').eq('id', cid).single()).data : null;
+  const { data, error } = await sb.from('payments').select('*').or(cid ? `order_id.eq.${orderId},checkout_id.eq.${cid}` : `order_id.eq.${orderId}`).order('created_at');
+  if (error) { $('proofBody').innerHTML = esc(error.message) + ' (ถ้ายังไม่เคยรัน supabase_payments.sql / supabase_checkout.sql ให้รันก่อน)'; return; }
+  const paid = data.filter(x => x.kind === 'payment_slip' && x.status !== 'rejected').reduce((t, x) => t + +x.amount, 0);
+  const info = co ? `<div style="background:#f1f5f9;border-radius:8px;padding:10px;margin-bottom:10px;line-height:1.6">
+    <b>ชุดคำสั่งซื้อ #${esc(co.id.slice(0, 8))}</b> · รวม ${baht(co.total)} บาท (ค่าส่ง ${baht(co.shipping_fee)}${co.discount > 0 ? ` ส่วนลด ${baht(co.discount)} โค้ด ${esc(co.coupon_code)}` : ''}) · ชำระ: ${({ promptpay: 'พร้อมเพย์', cash: 'เงินสดที่ร้าน' })[co.payment_method] || 'โอนธนาคาร'}<br>
+    ${co.delivery === 'pickup' ? '📍 รับที่ร้าน' : `🚚 ${esc(co.recipient_name)} ${esc(co.recipient_phone)}<br>${esc(co.address_line)} ${esc(co.district || '')} ${esc(co.province)} ${esc(co.postcode)}`}
+    ${co.payment_method === 'cash' ? '' : `<br>💵 ยอดสลิป ${baht(paid)} / ต้องชำระ ${baht(co.total)} ${!paid ? '(ยังไม่มีสลิป)' : Math.abs(paid - co.total) < 0.01 ? '✅ ตรงกัน' : '⚠️ ไม่ตรง ต่าง ' + baht(paid - co.total)}`}
+    ${co.delivery === 'standard' ? `<br>📦 <select id="shSt">${Object.entries({ preparing: 'เตรียมสินค้า', shipped: 'จัดส่งแล้ว', delivered: 'ส่งถึงแล้ว' }).map(([k, v]) => `<option value="${k}"${co.ship_status === k ? ' selected' : ''}>${v}</option>`).join('')}</select> <input id="shCar" placeholder="ขนส่ง" value="${esc(co.carrier || '')}" size="10"> <input id="shNo" placeholder="เลขพัสดุ" value="${esc(co.tracking_no || '')}" size="14"> <button data-sv="${co.id}" data-o="${orderId}">บันทึกจัดส่ง</button>` : ''}
+    ${co.tax_invoice ? `<br>🧾 ใบกำกับภาษี: ${esc(co.tax_name)} · ${esc(co.tax_id)}<br>${esc(co.tax_address)} ${esc(co.tax_email || '')}` : ''}</div>` : '';
+  if (!data.length) { $('proofBody').innerHTML = info + 'ลูกค้ายังไม่ได้แนบหลักฐาน'; return; }
+  const urls = await Promise.all(data.map(x => sb.storage.from('payment-proofs').createSignedUrl(x.proof_path, 600)));
+  $('proofBody').innerHTML = info + `<table><tbody>${data.map((x, i) => `<tr><td>${fmt(x.created_at)}</td>
+    <td>${esc(PAYK[x.kind] || x.kind)}${x.amount ? '<br><b>' + baht(x.amount) + ' บาท</b>' : ''}<br><span class="muted">${esc(x.note || '')}</span></td>
+    <td>${urls[i].data?.signedUrl ? `<a href="${esc(urls[i].data.signedUrl)}" target="_blank" rel="noopener">เปิดไฟล์</a>` : '<span class="muted">เปิดไฟล์ไม่ได้</span>'}</td>
+    <td>${esc(PST[x.status])}${x.reject_reason ? '<br><span class="muted">' + esc(x.reject_reason) + '</span>' : ''}</td>
+    <td><button data-pv="${x.id}" data-o="${orderId}">ตรวจแล้ว</button> <button class="danger" data-pr="${x.id}" data-o="${orderId}">ไม่ผ่าน</button> <button class="danger" data-pd="${x.id}" data-p="${esc(x.proof_path)}" data-o="${orderId}">ลบ</button></td></tr>`).join('')}</tbody></table>`;
+}
+$('proofBody').onclick = async e => {
+  const d = e.target.dataset;
+  if (d.sv) {
+    const st = $('shSt').value, patch = { ship_status: st, carrier: $('shCar').value.trim() || null, tracking_no: $('shNo').value.trim() || null };
+    if (st !== 'preparing') patch.shipped_at = new Date().toISOString();
+    const { error } = await sb.from('checkouts').update(patch).eq('id', d.sv);
+    return error ? alert(error.message) : openProofs(d.o);
+  }
+  if (d.pd) {
+    if (!confirm('ลบหลักฐานนี้ถาวร?')) return;
+    const { error } = await sb.from('payments').delete().eq('id', d.pd);
+    if (error) return alert(error.message);
+    await sb.storage.from('payment-proofs').remove([d.p]); return openProofs(d.o);
+  }
+  const id = d.pv || d.pr; if (!id) return;
+  let patch = { status: 'verified', reject_reason: null, verified_at: new Date().toISOString() };
+  if (d.pr) {
+    const why = prompt('เหตุผลที่ไม่ผ่าน (ลูกค้าจะเห็น)'); if (why === null) return;
+    patch = { status: 'rejected', reject_reason: why.trim() || null, verified_at: null };
+  }
+  const { error } = await sb.from('payments').update(patch).eq('id', id);
+  error ? alert(error.message) : openProofs(d.o);
+};
+
+// ----- ภาพสินค้า -----
+async function loadImages() {
+  const { data } = await sb.from('product_images').select('*').order('sort_order').order('created_at');
+  images = {};
+  (data || []).forEach(i => (images[i.product_code] ||= []).push(i));
+}
+
+function showImages() {
+  $('imgBox').style.display = editingCode ? 'block' : 'none';
+  if (!editingCode) return;
+  $('imgList').innerHTML = (images[editingCode] || []).map(i => `
+    <figure><img src="${esc(i.url)}"><div>${esc(i.label || '')}</div>
+    <button class="danger" data-delimg="${i.id}">ลบ</button></figure>`).join('')
+    || '<span class="muted">ยังไม่มีภาพ</span>';
+}
+
+$('imgUpload').onclick = async () => {
+  const files = [...$('imgFiles').files];
+  if (!editingCode || !files.length) { $('imgMsg').textContent = 'กรุณาเลือกไฟล์ภาพ'; return; }
+  const label = $('imgLabel').value.trim() || null;
+  const start = (images[editingCode] || []).length;
+  const errors = [];
+  $('imgMsg').textContent = 'กำลังอัปโหลด...';
+  for (const [n, f] of files.entries()) {
+    if (f.size > CONFIG.maxImageBytes) { errors.push(`${f.name} ใหญ่เกิน 1 MB`); continue; }
+    const path = `${editingCode}/${Date.now()}-${n}.${f.name.split('.').pop().toLowerCase()}`;
+    const up = await sb.storage.from(CONFIG.bucket).upload(path, f);
+    if (up.error) { errors.push(`${f.name}: ${up.error.message}`); continue; }
+    const url = sb.storage.from(CONFIG.bucket).getPublicUrl(path).data.publicUrl;
+    const ins = await sb.from('product_images').insert(
+      { product_code: editingCode, url, path, label, sort_order: start + n });
+    if (ins.error) errors.push(`${f.name}: ${ins.error.message}`);
+  }
+  $('imgFiles').value = ''; $('imgLabel').value = '';
+  $('imgMsg').textContent = errors.join(' | ');
+  await loadProducts(); showImages();
+};
+
+$('imgList').onclick = async e => {
+  const id = e.target.dataset.delimg;
+  if (!id || !confirm('ลบภาพนี้?')) return;
+  const img = images[editingCode].find(x => x.id === id);
+  await sb.storage.from(CONFIG.bucket).remove([img.path]);
+  const { error } = await sb.from('product_images').delete().eq('id', id);
+  if (error) alert(error.message);
+  await loadProducts(); showImages();
+};
+
+// ----- เริ่มทำงาน -----
+sb.auth.onAuthStateChange((_event, session) => setTimeout(() => refreshView(session), 0));
+</script>
+</body>
+</html>

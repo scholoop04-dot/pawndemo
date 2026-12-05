@@ -203,6 +203,16 @@ dialog input{width:100%;padding:8px;margin:4px 0 10px;border:1px solid var(--lin
   <button onclick="payDlg.close()">ปิด</button>
 </dialog>
 
+<dialog id="reviewDlg">
+  <h3>รีวิวร้าน</h3>
+  <select id="rvStar" aria-label="คะแนน"><option value="5">★★★★★ ดีมาก</option><option value="4">★★★★ ดี</option><option value="3">★★★ พอใช้</option><option value="2">★★ ควรปรับปรุง</option><option value="1">★ แย่</option></select>
+  <textarea id="rvText" maxlength="500" rows="4" placeholder="เล่าประสบการณ์ซื้อสินค้ากับร้าน" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit"></textarea>
+  <div class="mut">รีวิวจะแสดงพร้อมชื่อของคุณหลังร้านตรวจสอบแล้ว</div>
+  <div class="msg" id="rvMsg"></div>
+  <button class="pri" id="rvSubmit">ส่งรีวิว</button>
+  <button onclick="reviewDlg.close()">ปิด</button>
+</dialog>
+
 <dialog id="orderDlg">
   <h3 id="orderTitle"></h3>
   <div id="orderBody" class="mut"></div>
@@ -307,7 +317,8 @@ const monthly = (principal, m) => { const r = INTEREST / 12; return principal * 
 let user = null, products = [], images = {}, STATUS = 'กำลังโหลด...', WISH = new Set(), FLASH = '';
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ใช้ต่อได้ แค่ไม่จำค่า */ } };
-let CART = lsGet('cart', []);
+let CART = lsGet('cart', []), INSTC = lsGet('instc', {});   // INSTC = สินค้าในตะกร้าที่เลือกผ่อน
+const due = p => INSTC[p.code] && p.down_payment ? +p.down_payment : +p.price;   // ยอดที่ชำระตอนสั่ง (ผ่อน = เงินดาวน์)
 let CAT = 'all', Q = '', CMP = [], INST = {}, signupMode = false, current = null, pending = null;
 let F = { grades: new Set(), price: null, loan: false, sale: false }; // ตัวกรอง
 
@@ -337,16 +348,17 @@ const visual = (p, cls) => images[p.code]?.[0]
   : `<div class="${cls}" style="background:${CLR[p.category] || '#718096'}33">${icon(p.category)}</div>`;
 
 function card(p) {
-  const d = disc(p);
+  const d = disc(p), r = STATS.ratings?.[p.code], sold = STATS.show_sales ? STATS.sold?.[p.category] : 0, inCart = CART.includes(p.code);
   return `<div class="card"><a class="in" href="#item-${encodeURIComponent(p.code)}">${visual(p, 'thumb')}
     <div class="cb"><div class="nm">${esc(p.name)}</div>
     <div><span class="pr${d ? ' sale' : ''}">${baht(p.price)}</span>${d ? `<span class="old">${baht(p.original_price)}</span>` : ''}</div>
-    <div class="mut">สภาพ ${esc(p.grade || '-')} · ${hasDefect(p) ? 'แจ้งตำหนิไว้' : 'ไม่พบตำหนิ'}</div><span class="viewb">ดูรายละเอียด</span></div></a>
+    <div class="mut">สภาพ ${esc(p.grade || '-')} · ${hasDefect(p) ? 'แจ้งตำหนิไว้' : 'ไม่พบตำหนิ'}</div></div></a>
+    <div class="cb" style="padding-top:0"><div class="mut">${r ? `⭐ ${r.avg} (${r.n} รีวิว)` : ''}${sold ? `${r ? ' · ' : ''}ขายแล้ว ${sold} ชิ้นในหมวด${esc(p.category)}` : ''}</div>
+    <button class="pri" data-act="addcart" data-code="${esc(p.code)}" style="width:100%;margin-top:8px" ${inCart ? 'disabled' : ''}>${inCart ? 'อยู่ในตะกร้าแล้ว' : 'เพิ่มลงตะกร้า'}</button>
+    <label class="mut" style="display:block;margin-top:6px"><input type="checkbox" data-cmp="${esc(p.code)}" ${CMP.includes(p.code) ? 'checked' : ''}> เปรียบเทียบ</label></div>
     <button class="heart" data-act="wish" data-code="${esc(p.code)}" aria-label="รายการโปรด" aria-pressed="${WISH.has(p.code)}">${WISH.has(p.code) ? '❤️' : '🤍'}</button>
-    ${d ? `<span class="tag">ลด ${d}%</span>` : ''}${isNew(p) ? '<span class="tag new">มาใหม่</span>' : ''}
-    <label class="cmp cb"><input type="checkbox" data-cmp="${esc(p.code)}" ${CMP.includes(p.code) ? 'checked' : ''}> เปรียบเทียบ</label></div>`;
+    ${d ? `<span class="tag">ลด ${d}%</span>` : ''}${isNew(p) ? '<span class="tag new">มาใหม่</span>' : ''}</div>`;
 }
-
 function promos() {
   const off = Math.max(0, ...products.map(disc));
   return CONFIG.promos.filter(b => !b.sub.includes('{off}') || off).map(b => `<div class="promo" role="link" tabindex="0" data-act="banner" data-to="${esc(b.to)}" style="background:${b.bg}">
@@ -359,7 +371,7 @@ function highlights() {
   const fresh = products.filter(isNew).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, CONFIG.newMax);
   return `<div class="feat"><div><h2 class="hh">⭐ สินค้าแนะนำ <a href="#shop" data-act="cat" data-cat="all">ดูทั้งหมด →</a></h2><div class="grid">${pick.map(card).join('')}</div></div>
     <div class="promos">${promos()}</div></div>
-    ${fresh.length ? `<h2 class="hh">🆕 สินค้ามาใหม่</h2><div class="grid">${fresh.map(card).join('')}</div>` : ''}`;
+    ${fresh.length ? `<h2 class="hh">🆕 สินค้ามาใหม่</h2><div class="grid">${fresh.map(card).join('')}</div>` : ''}${reviewsBox()}`;
 }
 function hero() {
   const B = CONFIG.banners; if (!B.length) return '';
@@ -420,17 +432,19 @@ function related(p) {
 
 const PM = { bank_transfer: 'โอนผ่านธนาคาร', promptpay: 'พร้อมเพย์', cash: 'เงินสดที่ร้าน' };
 function viewCart() {
-  const its = CART.map(c => ({ c, p: products.find(x => x.code === c) })), ok = its.filter(x => x.p), total = ok.reduce((t, x) => t + +x.p.price, 0);
+  const its = CART.map(c => ({ c, p: products.find(x => x.code === c) })), ok = its.filter(x => x.p), total = ok.reduce((t, x) => t + due(x.p), 0);
   return `<h2>🛒 ตะกร้าสินค้า</h2>` + (its.length ? `<div class="coL"><div class="box">${its.map(({ c, p }) => p
     ? `<div class="row"><a href="#item-${encodeURIComponent(c)}" style="display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none">${visual(p, 'cthumb')}<span>${esc(p.name)}<br><span class="mut">สภาพ ${esc(p.grade || '-')} · จำนวน 1 (สินค้าชิ้นเดียว)</span></span></a>
-        <span><b>${baht(p.price)}</b> <button data-act="rmcart" data-code="${esc(c)}" aria-label="ลบออกจากตะกร้า">✕</button></span></div>`
+        <span style="text-align:right"><b>${baht(due(p))}</b> <button data-act="rmcart" data-code="${esc(c)}" aria-label="ลบออกจากตะกร้า">✕</button>
+          ${p.down_payment ? `<br><label class="mut"><input type="checkbox" data-act="instc" data-code="${esc(c)}" ${INSTC[c] ? 'checked' : ''}> ผ่อน ดาวน์ ${baht(p.down_payment)} · ${MONTHS} เดือน ≈ ${baht(Math.round(monthly(p.price - p.down_payment, MONTHS)))}/เดือน</label>` : ''}</span></div>`
     : `<div class="row"><span class="mut">${esc(c)} — ไม่พร้อมขายแล้ว</span><button data-act="rmcart" data-code="${esc(c)}" aria-label="ลบ">✕</button></div>`).join('')}
     <p><a href="#shop" data-act="nav" data-to="home">← เลือกสินค้าต่อ</a></p></div>
     <div class="box sum"><b>สรุปรายการ</b><div class="row"><span>รวม</span><b>${baht(total)}</b></div><div class="mut">ค่าจัดส่งคำนวณในขั้นตอนถัดไป</div>
     <button class="pri" data-act="tocheckout" style="width:100%;margin-top:10px" ${ok.length ? '' : 'disabled'}>สั่งซื้อและชำระเงิน</button></div></div>`
     : '<div class="box">ตะกร้าว่าง <a href="#shop" data-act="nav" data-to="home">ไปเลือกสินค้า</a></div>');
 }
-let CO = { delivery: 'standard', tax: false, pay: 'bank_transfer', f: null };
+let CO = { delivery: 'standard', tax: false, pay: 'bank_transfer', f: null, file: null };
+document.addEventListener('change', e => { if (e.target.id === 'co_slip') { CO.file = e.target.files[0] || null; $('co_slipName').textContent = CO.file ? 'ไฟล์ที่เลือก: ' + CO.file.name : ''; } });
 const CF = ['name', 'phone', 'addr', 'district', 'province', 'postcode', 'taxName', 'taxId', 'taxAddr', 'taxEmail'];
 function readForm() { CF.forEach(k => { const el = $('co_' + k); if (el && CO.f) CO.f[k] = el.value; }); }
 function viewCheckout() {
@@ -438,7 +452,8 @@ function viewCheckout() {
   const its = CART.map(c => products.find(x => x.code === c)).filter(Boolean);
   if (!its.length) return `<h2>สั่งซื้อและชำระเงิน</h2><div class="box">ไม่มีสินค้าในตะกร้า (หรือสินค้าไม่พร้อมขายแล้ว)</div><p><a href="#shop" data-act="nav" data-to="home">← เลือกสินค้า</a></p>`;
   if (!CO.f) CO.f = Object.assign(Object.fromEntries(CF.map(k => [k, ''])), lsGet('addr', {}));
-  const S = CONFIG.shop, F = CO.f, sub = its.reduce((t, p) => t + +p.price, 0), fee = CO.delivery === 'standard' ? (+S.shipping_fee || 0) : 0;
+  const S = CONFIG.shop, F = CO.f, sub = its.reduce((t, p) => t + due(p), 0), fee = CO.delivery === 'standard' ? (+S.shipping_fee || 0) : 0, disc = CO.disc && CO.discSub === sub ? CO.disc : 0,
+    slip = CO.pay === 'cash' ? '' : `<div class="coF" style="margin-top:12px"><b>📎 แนบสลิปการโอน</b><input id="co_slip" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="สลิปการโอน"><div class="mut" id="co_slipName">${CO.file ? 'ไฟล์ที่เลือก: ' + esc(CO.file.name) : ''}</div><input id="co_slipAmt" type="number" readonly value="${sub + fee - disc}" aria-label="ยอดที่ต้องโอน (บาท)"><div class="mut">ต้องโอนให้ตรงกับยอดนี้เป๊ะ · jpg / png / webp / pdf ไม่เกิน 5 MB</div></div>`;
   const opt = (name, val, on, label, dis) => `<label class="opt${on ? ' on' : ''}${dis ? ' dis' : ''}"><input type="radio" name="${name}" data-co="${name}" value="${val}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}> <span>${label}</span></label>`;
   const inp = (k, ph) => `<input id="co_${k}" placeholder="${ph}" value="${esc(F[k] || '')}" autocomplete="off">`;
   return `<h2>สั่งซื้อและชำระเงิน</h2><div class="coL"><div>
@@ -456,29 +471,55 @@ function viewCheckout() {
       ${opt('pay', 'card', false, 'บัตรเครดิต/เดบิต <span class="mut">(เร็วๆ นี้)</span>', true)}${opt('pay', 'wallet', false, 'e-wallet <span class="mut">(เร็วๆ นี้)</span>', true)}
       <div class="mut" style="margin-top:8px">${CO.pay === 'cash' ? 'ชำระเงินสดเมื่อรับสินค้าที่ร้าน หลังร้านยืนยันคำสั่งซื้อ ไม่ต้องแนบสลิป' : CO.pay === 'promptpay' ? (S.promptpay ? `พร้อมเพย์: <b>${esc(S.promptpay)}</b>` : 'สอบถามเลขพร้อมเพย์ที่ร้าน')
         : (S.bank_account ? `${esc(S.bank_name)} เลขที่ <b>${esc(S.bank_account)}</b> ชื่อบัญชี ${esc(S.bank_holder)}` : 'สอบถามบัญชีรับโอนที่ร้าน')}<br>
-        ${CO.pay === 'cash' ? '' : '<br>'}หลังกดสั่งซื้อ ร้านจะตรวจสอบและยืนยันสินค้าก่อน${CO.pay === 'cash' ? '' : ' แล้วจึงโอนเงินและแนบสลิปที่หน้า "คำขอของฉัน"'}</div></div>
+        ${CO.pay === 'cash' ? '' : '<br>'}${CO.pay === 'cash' ? 'หลังกดสั่งซื้อ ร้านจะตรวจสอบและยืนยันสินค้า' : 'โอนเงินแล้วแนบสลิปด้านล่าง ร้านจะตรวจสอบสลิปและยืนยันสินค้า'}</div>${slip}</div>
     <div class="msg" id="coMsg" role="alert"></div></div>
     <div class="box sum"><b>สรุปคำสั่งซื้อ (${its.length})</b>
-      ${its.map(p => `<div class="row"><span>${esc(p.name)}</span><span>${baht(p.price)}</span></div>`).join('')}
+      ${its.map(p => `<div class="row"><span>${esc(p.name)}${INSTC[p.code] && p.down_payment ? `<br><span class="mut">ผ่อน ${MONTHS} เดือน ราคา ${baht(p.price)}</span>` : ''}</span><span>${INSTC[p.code] && p.down_payment ? 'ดาวน์ ' : ''}${baht(due(p))}</span></div>`).join('')}
       <div class="row"><span>ค่าจัดส่ง</span><span>${fee ? baht(fee) : 'ฟรี'}</span></div>
-      <div class="row"><b>ยอดสุทธิ</b><b style="font-size:22px">${baht(sub + fee)}</b></div>
+      ${disc ? `<div class="row"><span>ส่วนลด (${esc(CO.coupon)})</span><span>-${baht(disc)}</span></div>` : ''}
+      <div class="row"><b>ยอดสุทธิ</b><b style="font-size:22px">${baht(sub + fee - disc)}</b></div>
+      <div class="coF"><input id="co_coupon" placeholder="โค้ดส่วนลด" value="${esc(CO.coupon || '')}" autocomplete="off"> <button data-act="applycoupon">ใช้โค้ด</button> <span class="mut" id="cpMsg"></span></div>
       <button class="pri" id="placeBtn" data-act="placeorder" style="width:100%">สั่งซื้อสินค้า</button></div></div>`;
+}
+async function applyCoupon() {
+  readForm();
+  const code = $('co_coupon').value.trim(), sub = CART.map(c => products.find(x => x.code === c)).filter(Boolean).reduce((t, p) => t + due(p), 0);
+  if (!code) { CO.coupon = ''; CO.disc = 0; return route(true); }
+  const { data, error } = await sb.rpc('check_coupon', { p_code: code, p_sub: sub });
+  if (error) { $('cpMsg').textContent = error.message; return; }
+  CO.coupon = code.toUpperCase(); CO.disc = +data; CO.discSub = sub; route(true);
 }
 async function placeOrder() {
   readForm();
   const F = CO.f, msg = $('coMsg'), t = k => (F[k] || '').trim();
   if (CO.delivery === 'standard' && !(t('name') && t('phone') && t('addr') && t('province') && t('postcode'))) { msg.textContent = 'กรอกที่อยู่จัดส่งให้ครบ'; return; }
   if (CO.tax && !(t('taxName') && /^\d{13}$/.test(t('taxId')) && t('taxAddr'))) { msg.textContent = 'กรอกข้อมูลใบกำกับภาษีให้ครบ (เลขผู้เสียภาษี 13 หลัก)'; return; }
+  const f = CO.file, ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[f?.type], amt = +$('co_slipAmt')?.value;
+  if (CO.pay !== 'cash') {
+    if (!f) { msg.textContent = 'กรุณาแนบสลิปการโอน'; return; }
+    if (!ext) { msg.textContent = 'สลิปรองรับเฉพาะ jpg / png / webp / pdf'; return; }
+    if (f.size > 5 * 1024 * 1024) { msg.textContent = 'ไฟล์สลิปใหญ่เกิน 5 MB'; return; }
+    if (!(amt > 0)) { msg.textContent = 'กรอกจำนวนเงินที่โอน'; return; }
+  }
   const btn = $('placeBtn'); btn.disabled = true; msg.textContent = '';
-  const { error } = await sb.rpc('place_checkout', { p_codes: CART,
+  const { data, error } = await sb.rpc('place_checkout', { p_codes: CART,
     p_shipping: { delivery: CO.delivery, name: t('name'), phone: t('phone'), addr: t('addr'), district: t('district'), province: t('province'), postcode: t('postcode') },
-    p_tax: { on: CO.tax, name: t('taxName'), id: t('taxId'), addr: t('taxAddr'), email: t('taxEmail') }, p_payment: CO.pay });
+    p_tax: { on: CO.tax, name: t('taxName'), id: t('taxId'), addr: t('taxAddr'), email: t('taxEmail') }, p_payment: CO.pay, p_coupon: CO.disc ? CO.coupon : null,
+    p_inst: Object.fromEntries(CART.filter(c => INSTC[c] && products.find(x => x.code === c)?.down_payment).map(c => [c, { months: MONTHS, rate: INTEREST }])) });
   btn.disabled = false;
   if (error) { msg.textContent = error.message; return; }
+  let slipErr = false;
+  if (CO.pay !== 'cash') {
+    const path = `${user.id}/${data}/${Date.now()}.${ext}`, up = await sb.storage.from('payment-proofs').upload(path, f, { contentType: f.type });
+    if (!up.error) {
+      const ins = await sb.from('payments').insert({ checkout_id: data, customer_id: user.id, kind: 'payment_slip', amount: amt, proof_path: path });
+      if (ins.error) { slipErr = true; await sb.storage.from('payment-proofs').remove([path]); }
+    } else slipErr = true;
+  }
   lsSet('addr', { name: t('name'), phone: t('phone'), addr: t('addr'), district: t('district'), province: t('province'), postcode: t('postcode') });
-  CART = []; lsSet('cart', CART); CO.f = null;
+  CART = []; lsSet('cart', CART); CO.f = null; CO.file = null; CO.coupon = ''; CO.disc = 0; INSTC = {}; lsSet('instc', INSTC);
   FLASH = CO.pay === 'cash' ? 'สั่งซื้อแล้ว ร้านจะตรวจสอบและติดต่อกลับ เมื่อร้านยืนยัน นำเงินสดมาชำระตอนรับสินค้าที่ร้าน'
-    : 'สั่งซื้อแล้ว ร้านจะตรวจสอบและติดต่อกลับ เมื่อร้านยืนยัน ให้โอนเงินแล้วกด "แนบสลิป" ที่ชุดคำสั่งซื้อด้านล่าง';
+    : slipErr ? 'สั่งซื้อแล้ว แต่แนบสลิปไม่สำเร็จ กรุณากด "แนบสลิป" ที่ชุดคำสั่งซื้อด้านล่าง' : 'สั่งซื้อและแนบสลิปแล้ว ร้านจะตรวจสอบสลิปและติดต่อกลับ';
   go('my');
 }
 document.addEventListener('change', e => {
@@ -501,31 +542,44 @@ function viewMy() {
     <button data-act="savephone">บันทึกเบอร์</button> <span class="mut" id="myMsg"></span></div><div id="myBox"><p class="mut">กำลังโหลด...</p></div>`;
 }
 const PAYK = { payment_slip: 'สลิปโอนเงิน', id_card: 'สำเนาบัตรประชาชน', income_doc: 'เอกสารรายได้', other: 'อื่นๆ' }, PST = { pending: 'รอตรวจ', verified: 'ตรวจแล้ว', rejected: 'ไม่ผ่าน' };
+const SHIP = { preparing: 'กำลังเตรียมสินค้า', shipped: '🚚 จัดส่งแล้ว', delivered: '✅ ส่งถึงแล้ว' };
+const RVST = { pending: 'รอร้านตรวจ', shown: 'แสดงแล้ว', hidden: 'ซ่อนอยู่' };
+let RV = {}, REVIEWS = [], REVID = null, STATS = { sold: {}, ratings: {}, show_sales: false };
+async function loadStats() {
+  const { data } = await sb.rpc('shop_stats');
+  if (data) { STATS = data; route(true); }
+}
+const reviewBtn = r => r.status !== 'completed' ? '' : RV[r.id] ? ` <span class="mut">รีวิวแล้ว ${'★'.repeat(RV[r.id].rating)} (${RVST[RV[r.id].status]})</span>` : ` <button data-act="review" data-id="${esc(r.id)}" style="margin-left:6px">เขียนรีวิว</button>`;
+const reviewsBox = () => REVIEWS.length ? `<h2 class="hh">💬 รีวิวจากลูกค้า</h2><div class="grid">${REVIEWS.map(r => `<div class="box"><div style="color:var(--gold)">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div><p>${esc(r.body)}</p><div class="mut">${esc(r.full_name || 'ลูกค้า')}</div></div>`).join('')}</div>` : '';
 let ORD = {};
 let COS = {};
 async function loadMy() {
   if (!user) return;
-  const [o, pr, pay, cos, link] = await Promise.all([
+  const [o, pr, pay, cos, link, rv] = await Promise.all([
     sb.from('orders_view').select('*').eq('customer_id', user.id).order('created_at', { ascending: false }),
     sb.from('profiles').select('phone').eq('id', user.id).single(),
     sb.from('payments').select('*').order('created_at'),
     sb.from('checkouts').select('*').order('created_at', { ascending: false }),
-    sb.from('orders').select('id,checkout_id').not('checkout_id', 'is', null)]);
+    sb.from('orders').select('id,checkout_id').not('checkout_id', 'is', null),
+    sb.from('reviews').select('order_id,rating,status')]);
   if ($('myPhone') && pr.data) $('myPhone').value = pr.data.phone || '';
   if (!$('myBox')) return;
   if (o.error) { $('myBox').innerHTML = `<div class="box">โหลดไม่สำเร็จ: ${esc(o.error.message)}</div>`; return; }
   const coOf = Object.fromEntries((link.data || []).map(x => [x.id, x.checkout_id])), by = {}, byCo = {};
   (pay.data || []).forEach(x => x.order_id ? (by[x.order_id] ||= []).push(x) : (byCo[x.checkout_id] ||= []).push(x));
   ORD = Object.fromEntries(o.data.map(r => [r.id, r])); COS = Object.fromEntries((cos.data || []).map(c => [c.id, c]));
-  const S = CONFIG.shop, payRows = l => (l || []).map(x => `<div class="mut">• ${esc(PAYK[x.kind] || x.kind)}${x.amount ? ' ' + baht(x.amount) : ''} <span class="st ${x.status === 'verified' ? 'confirmed' : x.status === 'rejected' ? 'cancelled' : ''}">${esc(PST[x.status])}</span>${x.reject_reason ? ' เหตุผล: ' + esc(x.reject_reason) : ''}</div>`).join('');
+  RV = Object.fromEntries((rv.data || []).map(x => [x.order_id, x]));
+  const S = CONFIG.shop, payRows = l => (l || []).map(x => `<div class="mut">• ${esc(PAYK[x.kind] || x.kind)}${x.amount ? ' ' + baht(x.amount) : ''} <span class="st ${x.status === 'verified' ? 'confirmed' : x.status === 'rejected' ? 'cancelled' : ''}">${esc(PST[x.status])}</span>${x.reject_reason ? ' เหตุผล: ' + esc(x.reject_reason) : ''}${x.status === 'pending' ? ` <button class="link" data-act="delslip" data-id="${esc(x.id)}" data-p="${esc(x.proof_path)}">ลบ</button>` : ''}</div>`).join('');
   const orderBox = (r, inCo) => `<div class="box ord"><div><b>${esc(r.product_name || r.product_code)}</b>
       <div class="mut">${esc(TYPE_LABEL[r.order_type] || r.order_type)} · ${r.product_price != null ? baht(r.product_price) : ''} · ${new Date(r.created_at).toLocaleString('th-TH')}</div></div>
       <div><span class="st ${esc(r.status)}">${esc(ST[r.status] || r.status)}</span>${r.queue_no ? ` <b>คิวที่ ${r.queue_no}</b>` : ''}
       ${!inCo && (r.status === 'pending' || r.status === 'confirmed') ? `<button data-act="proof" data-id="${esc(r.id)}" style="margin-left:8px">แนบหลักฐาน</button>` : ''}
-      ${r.status === 'pending' ? `<button data-act="cancelorder" data-id="${esc(r.id)}" style="margin-left:6px">ยกเลิก</button>` : ''}</div>
+      ${r.status === 'pending' ? `<button data-act="cancelorder" data-id="${esc(r.id)}" style="margin-left:6px">ยกเลิก</button>` : ''}${reviewBtn(r)}</div>
       ${(by[r.id] || []).length ? `<div style="flex-basis:100%">${payRows(by[r.id])}</div>` : ''}</div>`;
   const coBox = c => `<div class="box" style="border-left:4px solid var(--gold)"><div class="ord"><div><b>ชุดคำสั่งซื้อ #${esc(c.id.slice(0, 8))}</b>
-      <div class="mut">รวม ${baht(c.total)} (ค่าจัดส่ง ${baht(c.shipping_fee)}) · ${c.delivery === 'pickup' ? 'รับที่ร้าน' : 'จัดส่ง'} · ${esc(PM[c.payment_method] || '')} · ${new Date(c.created_at).toLocaleString('th-TH')}</div></div>
+      <div class="mut">รวม ${baht(c.total)} (ค่าจัดส่ง ${baht(c.shipping_fee)}${c.discount > 0 ? ` ส่วนลด ${baht(c.discount)}` : ''}) · ${c.delivery === 'pickup' ? 'รับที่ร้าน' : 'จัดส่ง'} · ${esc(PM[c.payment_method] || '')} · ${new Date(c.created_at).toLocaleString('th-TH')}</div></div>
+      <details class="mut"><summary>รายละเอียด</summary>${c.delivery === 'pickup' ? 'รับที่ร้าน' : `${esc(c.recipient_name)} ${esc(c.recipient_phone)}<br>${esc(c.address_line)} ${esc(c.district || '')} ${esc(c.province)} ${esc(c.postcode)}`}${c.tax_invoice ? `<br>🧾 ใบกำกับภาษี: ${esc(c.tax_name)} · ${esc(c.tax_id)}<br>${esc(c.tax_address)}` : ''}</details>
+      ${c.delivery === 'standard' ? `<div class="mut">${SHIP[c.ship_status] || SHIP.preparing}${c.tracking_no ? ` · ${esc(c.carrier || '')} เลขพัสดุ <b>${esc(c.tracking_no)}</b>` : ''}</div>` : ''}
       ${c.payment_method === 'cash' ? '<span class="mut">ชำระเงินสดที่ร้าน</span>' : `<button data-act="proof" data-id="${esc(c.id)}" data-co="1">แนบสลิป</button>`}</div>${payRows(byCo[c.id])}
       ${o.data.filter(r => coOf[r.id] === c.id).map(r => orderBox(r, true)).join('')}</div>`;
   const bank = `<div class="box"><b>🏦 บัญชีรับโอน</b><br>${S.bank_account ? `${esc(S.bank_name)} · เลขที่ <b>${esc(S.bank_account)}</b><br>ชื่อบัญชี ${esc(S.bank_holder)}` : 'สอบถามบัญชีรับโอนได้ที่ร้าน'}<div class="mut">โอนหลังร้านยืนยันคำขอ แล้วกด "แนบสลิป/แนบหลักฐาน"</div></div>`;
@@ -538,8 +592,14 @@ function openProof(id, co) {
   $('payTitle').textContent = co ? 'แนบสลิป: ชุดคำสั่งซื้อ #' + id.slice(0, 8) : 'แนบหลักฐาน: ' + (r.product_name || r.product_code);
   $('payKind').innerHTML = Object.entries(PAYK).filter(([k]) => co ? ['payment_slip', 'other'].includes(k) : (r.order_type === 'installment' || !['id_card', 'income_doc'].includes(k)))
     .map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-  $('payFile').value = $('payNote').value = ''; $('payAmount').value = co ? r.total : ''; $('payMsg').textContent = '';
+  $('payFile').value = $('payNote').value = ''; $('payAmount').value = co ? r.total : ''; $('payAmount').readOnly = !!co; $('payMsg').textContent = '';
   payDlg.showModal();
+}
+function friendlyErr(e) {
+  const m = e?.message || '';
+  if (/row-level security/i.test(m)) return 'ยอดสลิปต้องตรงกับยอดที่ต้องชำระ หรือข้อมูลไม่ถูกต้อง';
+  if (/duplicate key|unique/i.test(m)) return 'มีสลิปที่ใช้งานอยู่แล้ว กรุณาลบใบเดิมก่อน';
+  return 'บันทึกไม่สำเร็จ: ' + m;
 }
 $('paySubmit').onclick = async () => {
   const f = $('payFile').files[0], kind = $('payKind').value, amount = +$('payAmount').value, msg = $('payMsg');
@@ -554,9 +614,19 @@ $('paySubmit').onclick = async () => {
   if (up.error) { msg.textContent = 'อัปโหลดไม่สำเร็จ: ' + up.error.message; $('paySubmit').disabled = false; return; }
   const ins = await sb.from('payments').insert({ order_id: current.checkoutId ? null : orderId, checkout_id: current.checkoutId || null, customer_id: user.id, kind, amount: amount > 0 ? amount : null, proof_path: path, note: $('payNote').value.trim() || null });
   $('paySubmit').disabled = false;
-  if (ins.error) { await sb.storage.from('payment-proofs').remove([path]); msg.textContent = 'บันทึกไม่สำเร็จ: ' + ins.error.message; return; }
+  if (ins.error) { await sb.storage.from('payment-proofs').remove([path]); msg.textContent = friendlyErr(ins.error); return; }
   payDlg.close(); loadMy();
 };
+$('rvSubmit').onclick = async () => {
+  const body = $('rvText').value.trim(); if (!body) { $('rvMsg').textContent = 'กรุณาเขียนรีวิว'; return; }
+  const { error } = await sb.from('reviews').insert({ order_id: REVID, rating: +$('rvStar').value, body });
+  if (error) { $('rvMsg').textContent = 'ส่งไม่สำเร็จ: ' + error.message; return; }
+  reviewDlg.close(); FLASH = 'ขอบคุณสำหรับรีวิว ร้านจะตรวจสอบก่อนแสดงบนหน้าแรก'; loadMy();
+};
+async function loadReviews() {
+  const { data } = await sb.from('reviews_public').select('*').order('created_at', { ascending: false }).limit(6);
+  if (data?.length) { REVIEWS = data; route(true); }
+}
 async function loadWish() {
   const { data } = await sb.from('wishlist').select('product_code');
   WISH = new Set((data || []).map(r => r.product_code)); renderAuth(); route(true);
@@ -671,12 +741,17 @@ document.addEventListener('click', e => {
   if (d.act === 'order') openOrder(d.code, d.type);
   if (d.act === 'wish') toggleWish(d.code);
   if (d.act === 'proof') openProof(d.id, d.co);
+  if (d.act === 'review') { REVID = d.id; $('rvText').value = $('rvMsg').textContent = ''; reviewDlg.showModal(); }
+  if (d.act === 'applycoupon') applyCoupon();
+  if (d.act === 'instc') { INSTC[d.code] = !INSTC[d.code]; lsSet('instc', INSTC); route(true); }
   if (d.act === 'addcart') { if (!CART.includes(d.code)) CART.push(d.code); lsSet('cart', CART); go('cart'); }
   if (d.act === 'rmcart') { CART = CART.filter(c => c !== d.code); lsSet('cart', CART); route(true); }
   if (d.act === 'tocheckout') { if (!user) { pending = { checkout: true }; openAuth('🔒 เข้าสู่ระบบเพื่อสั่งซื้อ'); } else go('checkout'); }
   if (d.act === 'placeorder') placeOrder();
   if (d.act === 'savephone') sb.from('profiles').update({ phone: $('myPhone').value.trim() }).eq('id', user.id)
     .then(({ error }) => { $('myMsg').textContent = error ? 'บันทึกไม่สำเร็จ' : 'บันทึกแล้ว'; });
+  if (d.act === 'delslip' && confirm('ลบหลักฐานนี้?')) sb.from('payments').delete().eq('id', d.id)
+    .then(({ error }) => { if (error) return alert('ลบไม่สำเร็จ: ' + error.message); sb.storage.from('payment-proofs').remove([d.p]); loadMy(); });
   if (d.act === 'cancelorder' && confirm('ยกเลิกคำขอนี้?')) sb.rpc('cancel_my_order', { p_id: d.id })
     .then(({ error }) => error ? alert('ยกเลิกไม่สำเร็จ: ' + error.message) : loadMy());
   if (d.act === 'slide') slide(SL + +d.d);
@@ -853,6 +928,8 @@ sb.auth.onAuthStateChange((_e, session) => {
 route(true);
 loadProducts();
 loadSettings();
+loadReviews();
+loadStats();
 </script>
 </body>
 </html>
